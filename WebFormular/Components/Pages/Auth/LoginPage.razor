@@ -4,33 +4,72 @@
 
 <MudContainer MaxWidth="MaxWidth.Small" Class="login-container">
     <MudPaper Elevation="0" Class="pa-8 login-card">
-     
-        <MudForm @ref="_form" OnEnterPressed="Login">
-            <MudTextField @bind-Value="_username"Label="Benutzername"Variant="Variant.Outlined"Adornment="Adornment.End"AdornmentIcon="@Icons.Material.Filled.AccountBox"InputType="InputType.Text"Required="true"RequiredError="Bitte Benutzername eingeben"Class="mb-4" />
-            <MudTextField @bind-Value="_password" Label="Password" Variant="Variant.Outlined" InputType="@PasswordInput" Adornment="Adornment.End" AdornmentIcon="@PasswordInputIcon" OnAdornmentClick="TogglePasswordVisibility" AdornmentAriaLabel="Show Password" />
-            @if (!string.IsNullOrEmpty(_loginError))
-            {
-                <MudText Color="Color.Error" Class="mt-2">@_loginError</MudText>
-            }
-   
 
-            <div class="d-flex justify-end mb-5">
-                <MudLink Href="/forgot-password">Passwort vergessen?</MudLink>
+        <MudText Typo="Typo.h5" Class="mb-6">@(_isSignup ? "Registrieren" : "Anmelden")</MudText>
+
+        @if (_isSignup)
+        {
+            <MudForm @ref="_signupForm" OnEnterPressed="Signup" @key="@("signup")">
+                <MudTextField @bind-Value="_username" Label="Benutzername" Variant="Variant.Outlined" Adornment="Adornment.End" AdornmentIcon="@Icons.Material.Filled.AccountBox" InputType="InputType.Text" Required="true" RequiredError="Bitte Benutzername eingeben" MaxLength="50" Validation="@(new Func<string, string?>(ValidateUsername))" Class="mb-4" />
+                <MudTextField @bind-Value="_email" Label="E-Mail (optional)" Variant="Variant.Outlined" Adornment="Adornment.End" AdornmentIcon="@Icons.Material.Filled.Email" InputType="InputType.Email" MaxLength="256" Validation="@(new Func<string, string?>(ValidateEmail))" Class="mb-4" />
+                <MudTextField @bind-Value="_password" Label="Passwort" Variant="Variant.Outlined" InputType="@PasswordInput" Adornment="Adornment.End" AdornmentIcon="@PasswordInputIcon" OnAdornmentClick="TogglePasswordVisibility" AdornmentAriaLabel="Show Password" Required="true" RequiredError="Bitte Passwort eingeben" Validation="@(new Func<string, string?>(ValidatePassword))" Class="mb-4" />
+                <MudTextField @bind-Value="_passwordConfirm" Label="Passwort wiederholen" Variant="Variant.Outlined" InputType="@PasswordInput" Required="true" RequiredError="Bitte Passwort wiederholen" Validation="@(new Func<string, string?>(ValidatePasswordConfirm))" />
+
+                @if (!string.IsNullOrEmpty(_error))
+                {
+                    <MudText Color="Color.Error" Class="mt-2">@_error</MudText>
+                }
+
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large" FullWidth="true" OnClick="Signup" Disabled="_isLoading" Class="mt-6">
+                    @if (_isLoading)
+                    {
+                        <MudProgressCircular Class="mr-2" Size="Size.Small" Indeterminate="true" />
+                        <span>Registrieren...</span>
+                    }
+                    else
+                    {
+                        <span>Konto erstellen</span>
+                    }
+                </MudButton>
+            </MudForm>
+
+            <div class="d-flex justify-center align-center mt-5">
+                <MudText Typo="Typo.body2" Class="mr-1">Schon ein Konto?</MudText>
+                <MudLink Typo="Typo.body2" OnClick="() => SwitchMode(false)">Anmelden</MudLink>
             </div>
-            <MudButton Variant="Variant.Filled"Color="Color.Primary"Size="Size.Large"FullWidth="true"OnClick="Login"Disabled="_isLoading">
-                @if (_isLoading)
+        }
+        else
+        {
+            <MudForm @ref="_form" OnEnterPressed="Login" @key="@("login")">
+                <MudTextField @bind-Value="_username" Label="Benutzername" Variant="Variant.Outlined" Adornment="Adornment.End" AdornmentIcon="@Icons.Material.Filled.AccountBox" InputType="InputType.Text" Required="true" RequiredError="Bitte Benutzername eingeben" Class="mb-4" />
+                <MudTextField @bind-Value="_password" Label="Password" Variant="Variant.Outlined" InputType="@PasswordInput" Adornment="Adornment.End" AdornmentIcon="@PasswordInputIcon" OnAdornmentClick="TogglePasswordVisibility" AdornmentAriaLabel="Show Password" />
+                @if (!string.IsNullOrEmpty(_error))
                 {
-                    <MudProgressCircular Class="mr-2"Size="Size.Small"Indeterminate="true" />
-                    <span>Anmelden...</span>
+                    <MudText Color="Color.Error" Class="mt-2">@_error</MudText>
                 }
-                else
-                {
-                    <span>Anmelden</span>
-                }
-            </MudButton>
-        </MudForm>
 
-       
+                <div class="d-flex justify-end mb-5">
+                    <MudLink Href="/forgot-password">Passwort vergessen?</MudLink>
+                </div>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large" FullWidth="true" OnClick="Login" Disabled="_isLoading">
+                    @if (_isLoading)
+                    {
+                        <MudProgressCircular Class="mr-2" Size="Size.Small" Indeterminate="true" />
+                        <span>Anmelden...</span>
+                    }
+                    else
+                    {
+                        <span>Anmelden</span>
+                    }
+                </MudButton>
+            </MudForm>
+
+            <div class="d-flex justify-center align-center mt-5">
+                <MudText Typo="Typo.body2" Class="mr-1">Noch kein Konto?</MudText>
+                <MudLink Typo="Typo.body2" OnClick="() => SwitchMode(true)">Registrieren</MudLink>
+            </div>
+        }
+
     </MudPaper>
 </MudContainer>
 
@@ -59,4 +98,3 @@
         flex: 1;
     }
 </style>
-

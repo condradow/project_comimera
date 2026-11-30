@@ -35,7 +35,7 @@ public sealed class StoredElement<T> where T : ElementBase
 /// Der Typ steht als Eigenschaft "ElementType" im JSON. Neue Elementklassen werden
 /// automatisch gefunden (öffentlich, nicht abstrakt, parameterloser Konstruktor,
 /// gleiche Assembly wie ElementBase) – eine Registrierung ist nicht nötig.
-/// Document und DocumentId werden nicht gespeichert (stehen in der Tabelle).
+/// Id, Document und DocumentId werden nicht gespeichert (stehen in der Tabelle).
 /// </summary>
 public static class ElementJson
 {
@@ -43,6 +43,7 @@ public static class ElementJson
 
     private static readonly HashSet<string> IgnoredProperties = new(StringComparer.Ordinal)
     {
+        nameof(ElementBase.Id),
         nameof(ElementBase.Document),
         nameof(ElementBase.DocumentId)
     };

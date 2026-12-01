@@ -1,0 +1,134 @@
+﻿@using WebFormular.Classes
+@using WebFormular.Enum
+
+<MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="mt-8 fade-in pb-16">
+
+
+    <MudPaper Elevation="1" Class="pa-4">
+        <MudTextField @bind-Value="SearchString" Placeholder="Titel oder Lehrer suchen..." Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" DebounceInterval="300" Clearable="true" Class="mb-2" />
+
+        <MudChipSet T="StatusFilter" @bind-SelectedValue="SelectedStatus" SelectionMode="SelectionMode.SingleSelection" CheckMark="true" Class="mb-2">
+            <MudChip Value="StatusFilter.All" Text="Alle" Default="true" />
+            <MudChip Value="StatusFilter.Open" Text="Offen" Color="Color.Warning" />
+            <MudChip Value="StatusFilter.Approved" Text="Genehmigt" Color="Color.Success" />
+            <MudChip Value="StatusFilter.Drafts" Text="Entwürfe" />
+        </MudChipSet>
+
+        <MudDataGrid T="DocumentBase" Items="@Documents" Filterable="true" SortMode="SortMode.Multiple" FilterMode="DataGridFilterMode.ColumnFilterMenu" Dense="false" Hover="true" Striped="false" QuickFilter="@QuickFilter" Elevation="0" RowsPerPage="25" Loading="@Loading"
+                     RowClick="HandleRowClick" RowClass="@(OnRowClick.HasDelegate ? "cursor-pointer" : null)">
+            <Columns>
+                <PropertyColumn Property="x => x.Title" Title="Titel" />
+                <PropertyColumn Property="x => x.Teacher" Title="Lehrer">
+                    <CellTemplate>@context.Item.Teacher?.Username</CellTemplate>
+                </PropertyColumn>
+                <PropertyColumn Property="x => x.CreatedOn" Title="Erstellt" Format="dd.MM.yyyy HH:mm" />
+                <PropertyColumn Property="x => x.ModifiedOn" Title="Bearbeitet" Format="dd.MM.yyyy HH:mm" InitialDirection="SortDirection.Descending" />
+                <TemplateColumn Title="Status" Sortable="true" SortBy="@(x => (int?)x.GetDocumentStatus() ?? -1)">
+                    <CellTemplate>
+                        <StatusComponent Document="@context.Item" />
+                    </CellTemplate>
+                </TemplateColumn>
+            </Columns>
+
+            <LoadingContent>
+                <MudStack Spacing="3" Class="pa-4">
+                    @for (var i = 0; i < 6; i++)
+                    {
+                        <MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="32px" Animation="Animation.Wave" />
+                    }
+                </MudStack>
+            </LoadingContent>
+            <NoRecordsContent>
+                @if (IsFiltered)
+                {
+                    <MudStack AlignItems="AlignItems.Center" Class="pa-6">
+                        <MudIcon Icon="@Icons.Material.Filled.SearchOff" Size="Size.Large" Color="Color.Secondary" />
+                        <MudText>Keine Anträge passen zu Suche oder Filter.</MudText>
+                        <MudButton Variant="Variant.Text" Color="Color.Primary" OnClick="ResetFilters">Filter zurücksetzen</MudButton>
+                    </MudStack>
+                }
+                else
+                {
+                    <MudStack AlignItems="AlignItems.Center" Class="pa-6">
+                        <MudIcon Icon="@Icons.Material.Filled.Inbox" Size="Size.Large" Color="Color.Secondary" />
+                        <MudText>Hier sind noch keine Anträge.</MudText>
+                        <MudButton Href="document-overview-personal/create" Variant="Variant.Text" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add">Neuer Antrag</MudButton>
+                    </MudStack>
+                }
+            </NoRecordsContent>
+            <PagerContent>
+                <MudDataGridPager T="DocumentBase" PageSizeOptions="@(new[] { 25, 50, 100 })" />
+            </PagerContent>
+        </MudDataGrid>
+
+
+
+
+
+    </MudPaper>
+</MudContainer>
+@code {
+    private enum StatusFilter { All, Open, Approved, Drafts }
+
+    [Parameter, EditorRequired]
+    public List<DocumentBase> Documents { get; set; }
+
+    [Parameter]
+    public EventCallback<DocumentBase> OnRowClick { get; set; }
+
+    [Parameter]
+    public bool Loading { get; set; }
+
+    private string SearchString { get; set; } = string.Empty;
+
+    private StatusFilter SelectedStatus { get; set; } = StatusFilter.All;
+
+    private bool IsFiltered => !string.IsNullOrWhiteSpace(SearchString) || SelectedStatus != StatusFilter.All;
+
+    private void ResetFilters()
+    {
+        SearchString = string.Empty;
+        SelectedStatus = StatusFilter.All;
+    }
+
+    private async Task HandleRowClick(DataGridRowClickEventArgs<DocumentBase> args)
+    {
+        if (OnRowClick.HasDelegate)
+            await OnRowClick.InvokeAsync(args.Item);
+    }
+
+    private static bool MatchesStatus(DocumentBase document, StatusFilter filter)
+    {
+        DocumentStatus? status = document.GetDocumentStatus();
+
+        return filter switch
+        {
+            StatusFilter.Open => status is not null && status != DocumentStatus.SignedByPrincipal,
+            StatusFilter.Approved => status == DocumentStatus.SignedByPrincipal,
+            StatusFilter.Drafts => status is null,
+            _ => true
+        };
+    }
+
+    // Durchsucht nur Spalten, die auch angezeigt werden
+    private Func<DocumentBase, bool> QuickFilter => document =>
+    {
+        if (!MatchesStatus(document, SelectedStatus))
+            return false;
+
+        if (string.IsNullOrWhiteSpace(SearchString))
+            return true;
+
+        if (document.Title?.Contains(
+                SearchString,
+                StringComparison.OrdinalIgnoreCase) == true)
+            return true;
+
+        if (document.Teacher?.Username.Contains(
+                SearchString,
+                StringComparison.OrdinalIgnoreCase) == true)
+            return true;
+
+        return false;
+    };
+}

@@ -2,14 +2,13 @@
 @using WebFormular.Classes.Elements.FinalSigningElement
 @using WebFormular.Enum
 
-<MudTimeline TimelineOrientation="TimelineOrientation.Horizontal"  >
-    <MudTimelineItem Size="Size.Small" Color="SubmittedColor" Variant="Variant.Filled">
-    </MudTimelineItem>
-    <MudTimelineItem Size="Size.Small" Color="SignedByHeadDepartmentColor" Variant="Variant.Filled">
-    </MudTimelineItem>
-    <MudTimelineItem Icon="@Icons.Material.Filled.Check" Size="Size.Small" Color="SignedByPrincipalColor" Variant="Variant.Filled">
-    </MudTimelineItem>
-</MudTimeline>
+<div class="d-flex align-center">
+    <MudIcon Icon="@Icons.Material.Filled.Circle" Color="SubmittedColor" Size="Size.Small" />
+    <div style="width:16px; height:2px; background:var(--mud-palette-lines-default);"></div>
+    <MudIcon Icon="@Icons.Material.Filled.Circle" Color="SignedByHeadDepartmentColor" Size="Size.Small" />
+    <div style="width:16px; height:2px; background:var(--mud-palette-lines-default);"></div>
+    <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Color="SignedByPrincipalColor" Size="Size.Small" />
+</div>
 @code {
     [Parameter,EditorRequired]
     public DocumentBase? Document { get; set; }
@@ -20,9 +19,12 @@
     public Color SignedByHeadDepartmentColor { get; set; }
     public Color SignedByPrincipalColor { get; set; }
 
-    protected override async Task OnInitializedAsync()
+    protected override void OnParametersSet()
     {
         this.Status = Document?.GetDocumentStatus();
+        this.SubmittedColor = Color.Default;
+        this.SignedByHeadDepartmentColor = Color.Default;
+        this.SignedByPrincipalColor = Color.Default;
 
         switch (this.Status)
         {
@@ -38,8 +40,8 @@
                 break;
             case  DocumentStatus.SignedByPrincipal:
                 this.SubmittedColor = Color.Success;
-                this.SignedByHeadDepartmentColor = Color.Default;
-                this.SignedByPrincipalColor = Color.Default;
+                this.SignedByHeadDepartmentColor = Color.Success;
+                this.SignedByPrincipalColor = Color.Success;
                 break;
         }
 

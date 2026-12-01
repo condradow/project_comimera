@@ -1,7 +1,22 @@
-namespace WebFormular.Components.Pages
+using WebFormular.Classes;
+
+namespace WebFormular.Components.Pages.DefaultPages
 {
     public partial class Home
     {
-        //TODO Stats laden für die einzelnen Schaltflächen und per Rolle Ausblenden
+        //TODO per Rolle Ausblenden
+        private DocumentStatusCounts? Counts { get; set; }
+
+        protected override async Task OnInitializedAsync()
+        {
+            try
+            {
+                this.Counts = await DbContext.GetStatusCountsAsync();
+            }
+            catch (Exception)
+            {
+                this.Counts = new DocumentStatusCounts(0, 0, 0, 0);
+            }
+        }
     }
 }

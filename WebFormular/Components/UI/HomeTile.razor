@@ -1,0 +1,36 @@
+<a href="@Href" class="home-tile fade-in" style="animation-delay: @(Delay)ms;">
+    <MudPaper Outlined="true" Elevation="0" Class="home-tile-paper pa-4">
+        <MudStack Spacing="2">
+            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+                <MudIcon Icon="@Icon" Color="Color.Primary" />
+                <MudText Typo="Typo.h6">@Title</MudText>
+            </MudStack>
+            @if (!string.IsNullOrWhiteSpace(Description))
+            {
+                <MudText Typo="Typo.body2" Class="mud-text-secondary">@Description</MudText>
+            }
+            @ChildContent
+        </MudStack>
+    </MudPaper>
+</a>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string Href { get; set; } = string.Empty;
+
+    [Parameter]
+    public string Icon { get; set; } = Icons.Material.Filled.Article;
+
+    [Parameter]
+    public string? Description { get; set; }
+
+    /// <summary>Verzögerung der Einblend-Animation in ms, damit die Kacheln nacheinander erscheinen.</summary>
+    [Parameter]
+    public int Delay { get; set; }
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+}

@@ -1,0 +1,25 @@
+@using WebFormular.Classes
+
+<MudDialog>
+    <DialogContent>
+        <MudStack Spacing="1" Class="mb-4">
+            <MudText Typo="Typo.body2">Erstellt am @Document.CreatedOn.ToString("dd.MM.yyyy HH:mm") von @Document.CreatedBy</MudText>
+            <MudText Typo="Typo.body2">Zuletzt bearbeitet am @Document.ModifiedOn.ToString("dd.MM.yyyy HH:mm") von @Document.ModifiedBy</MudText>
+            <StatusComponent Document="@Document" />
+        </MudStack>
+        <DocumentPreviewComponent Document="@Document" />
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Close">Schließen</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public DocumentBase Document { get; set; } = default!;
+
+    private void Close() => MudDialog.Close();
+}

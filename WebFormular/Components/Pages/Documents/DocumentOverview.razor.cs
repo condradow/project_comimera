@@ -1,54 +1,30 @@
-﻿using WebFormular.Classes;
+﻿using MudBlazor;
+using WebFormular.Classes;
+using WebFormular.Components.UI;
 
 namespace WebFormular.Components.Pages.Documents;
 
 public partial class DocumentOverview
 {
     private List<DocumentBase> Documents { get; set; } = [];
-    private string SearchString { get; set; } = string.Empty;
-    private DocumentBase? SelectedDocument { get; set; }
+    private bool IsLoading { get; set; } = true;
+    private bool sideIsLoading { get; set; } = false;
 
-    private Func<DocumentBase, bool> QuickFilter => document =>
+    private async Task OpenPreview(DocumentBase document)
     {
-        if (string.IsNullOrWhiteSpace(SearchString))
-            return true;
+        var parameters = new DialogParameters<DocumentPreviewDialog>
+        {
+            { x => x.Document, document }
+        };
 
-        if (document.Title?.Contains(
-                SearchString,
-                StringComparison.OrdinalIgnoreCase) == true)
-            return true;
+        var options = new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true, CloseButton = true };
 
-        if (document.Description?.Contains(
-                SearchString,
-                StringComparison.OrdinalIgnoreCase) == true)
-            return true;
-
-        if (document.CreatedBy?.Contains(
-                SearchString,
-                StringComparison.OrdinalIgnoreCase) == true)
-            return true;
-
-        if (document.ModifiedBy?.Contains(
-                SearchString,
-                StringComparison.OrdinalIgnoreCase) == true)
-            return true;
-
-        return false;
-    };
-
-    private async Task DeleteDocument(DocumentBase document)
-    {
-        // Später DatabaseService aufrufen
-
-        // await Database.DeleteDocumentAsync(document.Id);
-
-        Documents.Remove(document);
-
-        await InvokeAsync(StateHasChanged);
+        await DialogService.ShowAsync<DocumentPreviewDialog>(document.Title, parameters, options);
     }
 
     protected override async Task OnInitializedAsync()
     {
+        this.sideIsLoading = true;
         try
         {
             this.Documents = await DbContext.GetAllAsync();
@@ -57,6 +33,11 @@ public partial class DocumentOverview
         catch (Exception)
         {
             Console.WriteLine("test");
+        }
+        finally
+        {
+            IsLoading = false;
+            this.sideIsLoading = false;
         }
     }
 }

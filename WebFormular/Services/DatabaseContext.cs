@@ -11,6 +11,7 @@ namespace WebFormular.Services
 {
     using Microsoft.Data.SqlClient;
     using WebFormular.Classes;
+    using WebFormular.Enum;
 
     public class DatabaseContext
     {   
@@ -158,52 +159,81 @@ namespace WebFormular.Services
 
         public async Task<List<DocumentBase>> GetAllAsync()
         {
-//             const string query = @"
-//                    
-//                 SELECT 
-//                     Id
-//         , CreatedOn
-//         , CreatedBy
-//         , ModifiedOn
-//         , ModifiedBy
-//         , InUntis
-//         , ApprovedBySubstitu
-//         , ApprovedByPrincipal
-//         , Title        
-//         , Description
-//         
-//         FROM DBO.Documents
-//                 
-//
-//                 ";
-//
-//             await using var connection = new SqlConnection(_connectionString);
-//             await connection.OpenAsync();
-//
-//             await using var command = new SqlCommand(query, connection);
-//             await using var reader = await command.ExecuteReaderAsync();
-//             List<DocumentBase> documents = [];
-//             while (await reader.ReadAsync())
-//             {
-//                 documents.Add(new DocumentBase
-//                 {
-//                     Id = reader.GetGuid(0),
-//                     CreatedOn = reader.GetDateTime(1),
-//                     CreatedBy = reader.GetString(2),
-//                     ModifiedOn = reader.GetDateTime(3),
-//                     ModifiedBy = reader.GetString(4),
-//                     IsInUntis = reader.GetBoolean(5),
-//                     ApprovedBySubstitue = reader.GetBoolean(6),
-//                     ApprovedByPrincipal = reader.GetBoolean(7),
-//                     Title = reader.GetString(8),
-//                     Description = reader.GetString(9)
-//                 });
-//             }
+            //             const string query = @"
+            //                    
+            //                 SELECT 
+            //                     Id
+            //         , CreatedOn
+            //         , CreatedBy
+            //         , ModifiedOn
+            //         , ModifiedBy
+            //         , InUntis
+            //         , ApprovedBySubstitu
+            //         , ApprovedByPrincipal
+            //         , Title        
+            //         , Description
+            //         
+            //         FROM DBO.Documents
+            //                 
+            //
+            //                 ";
+            //
+            //             await using var connection = new SqlConnection(_connectionString);
+            //             await connection.OpenAsync();
+            //
+            //             await using var command = new SqlCommand(query, connection);
+            //             await using var reader = await command.ExecuteReaderAsync();
+            //             List<DocumentBase> documents = [];
+            //             while (await reader.ReadAsync())
+            //             {
+            //                 documents.Add(new DocumentBase
+            //                 {
+            //                     Id = reader.GetGuid(0),
+            //                     CreatedOn = reader.GetDateTime(1),
+            //                     CreatedBy = reader.GetString(2),
+            //                     ModifiedOn = reader.GetDateTime(3),
+            //                     ModifiedBy = reader.GetString(4),
+            //                     IsInUntis = reader.GetBoolean(5),
+            //                     ApprovedBySubstitue = reader.GetBoolean(6),
+            //                     ApprovedByPrincipal = reader.GetBoolean(7),
+            //                     Title = reader.GetString(8),
+            //                     Description = reader.GetString(9)
+            //                 });
+            //             }
 
+            // Mock: simuliert die Ladezeit der Datenbank, entfernen sobald die SQL-Abfrage aktiv ist
+            await Task.Delay(800);
+
+            this.Documents = this.Documents.Concat(this.Documents).ToList();
             return this.Documents;
         }
 
 
+
+        // TODO durch SQL ersetzen (SELECT Status, COUNT(*) ... GROUP BY Status), sobald der Status in der DB steht
+        public Task<DocumentStatusCounts> GetStatusCountsAsync()
+        {
+            int approved = 0, open = 0, drafts = 0, pending = 0;
+
+            foreach (DocumentBase document in this.Documents)
+            {
+                switch (document.GetDocumentStatus())
+                {
+                    case null:
+                        drafts++;
+                        break;
+                    case DocumentStatus.SignedByPrincipal:
+                        approved++;
+                        break;
+                    default:
+                        open++;
+                        pending++;
+                        break;
+                }
+            }
+
+            return Task.FromResult(new DocumentStatusCounts(approved, open, drafts, pending));
+        }
 
         // READ
         public async Task<List<DocumentBase>> GetByDocumentIdAsync(int documentId)

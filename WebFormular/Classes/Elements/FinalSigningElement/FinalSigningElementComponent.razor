@@ -1,27 +1,64 @@
-﻿@using MudBlazor
+@using MudBlazor
 @using WebFormular.Components.UI
 
+<ElementSection Title="Unterschriften" Icon="@Icons.Material.Rounded.Draw">
+    <Subtitle>@(SignedCount == 4 ? "Alle Unterschriften sind vorhanden." : $"{SignedCount} von 4 Unterschriften vorhanden")</Subtitle>
+    <HeaderContent>
+        <div class="sig-progress" role="img" aria-label="@($"{SignedCount} von 4 unterschrieben")">
+            @for (var i = 0; i < 4; i++)
+            {
+                <span class="@(i < SignedCount ? "done" : null)"></span>
+            }
+        </div>
+    </HeaderContent>
+    <ChildContent>
+        <MudGrid Spacing="4">
+            <MudItem xs="12" sm="6">
+                <div class="sig-card">
+                    @CardHeader("Klassenlehrer/in", Icons.Material.Rounded.School, Model.SignatureClassTeacher)
+                    <SingatureComponent Label="Klassenlehrer/in" @bind-Signature="Model.SignatureClassTeacher" />
+                </div>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <div class="sig-card">
+                    @CardHeader("Antragsteller/in", Icons.Material.Rounded.Person, Model.SignaturePetitioner)
+                    <SingatureComponent Label="Antragsteller/in" @bind-Signature="Model.SignaturePetitioner" />
+                </div>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <div class="sig-card">
+                    @CardHeader("Abteilungsleiter/in", Icons.Material.Rounded.Groups, Model.SignatureDepartmentHead)
+                    <SingatureComponent Label="Abteilungsleiter/in" @bind-Signature="Model.SignatureDepartmentHead" />
+                </div>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <div class="sig-card">
+                    @CardHeader("Schulleiter", Icons.Material.Rounded.AccountBalance, Model.SignaturePrincipal)
+                    <SingatureComponent Label="Schulleiter" @bind-Signature="Model.SignaturePrincipal" />
+                </div>
+            </MudItem>
+        </MudGrid>
+    </ChildContent>
+</ElementSection>
 
-
-<MudGrid>
-    <MudItem xs="3">
-        <SingatureComponent @bind-Signature="Model.SignatureClassTeacher" />
-        <MudText>Klassenlehrer/in</MudText>
-    </MudItem>
-    <MudItem xs="3">
-        <SingatureComponent @bind-Signature="Model.SignaturePetitioner" />
-        <MudText>Antragsteller/in</MudText>
-    </MudItem>
-    <MudItem xs="3">
-        <SingatureComponent @bind-Signature="Model.SignatureDepartmentHead" />
-        <MudText>Abteilungsleiter/in</MudText>
-    </MudItem>
-    <MudItem xs="3">
-        <SingatureComponent @bind-Signature="Model.SignaturePrincipal" />
-        <MudText>Schulleiter</MudText>
-    </MudItem>
-</MudGrid>
 @code {
     [Parameter, EditorRequired]
     public FinalSigningElement Model { get; set; } = null!;
+
+    private int SignedCount => new[]
+    {
+        Model.SignatureClassTeacher,
+        Model.SignaturePetitioner,
+        Model.SignatureDepartmentHead,
+        Model.SignaturePrincipal
+    }.Count(x => x.Length > 0);
+
+    private RenderFragment CardHeader(string role, string icon, byte[] signature) =>
+        @<div class="sig-card-header">
+            <MudIcon Icon="@icon" Size="Size.Small" />
+            <span class="sig-role">@role</span>
+            <span class="sig-status @(signature.Length > 0 ? "done" : null)">
+                @(signature.Length > 0 ? "Unterschrieben" : "Ausstehend")
+            </span>
+        </div>;
 }

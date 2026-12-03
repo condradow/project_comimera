@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Components.Routing;
 using MudBlazor;
 using WebFormular.Classes;
 using WebFormular.Classes.Elements;
+using WebFormular.Classes.Elements.FinalSigningElement;
 using WebFormular.Data;
 using WebFormular.Services;
 
@@ -46,6 +47,7 @@ namespace WebFormular.Components.Pages.Templates
             LoadError = null;
             ShowErrors = false;
             Template = NewTemplate();
+            EnsureSigningElement();
             _savedSnapshot = CreateSnapshot();
 
             if (Id is not { } id)
@@ -57,7 +59,10 @@ namespace WebFormular.Components.Pages.Templates
                 if (await DBContext.GetTemplateAsync(id) is { } template)
                 {
                     Template = template;
+
+                    // Nach dem Snapshot, damit eine Ergänzung als ungespeicherte Änderung gilt
                     _savedSnapshot = CreateSnapshot();
+                    EnsureSigningElement();
                 }
                 else
                     LoadError = "Diese Vorlage existiert nicht.";
@@ -80,8 +85,41 @@ namespace WebFormular.Components.Pages.Templates
         private bool ShowErrors { get; set; }
         private bool TitleMissing => string.IsNullOrWhiteSpace(Template.Title);
 
+        // Pflichtelement: in jeder Vorlage vorhanden, nicht entfernbar und immer am Ende
+        private FinalSigningElement? SigningElement => Template.Elements.OfType<FinalSigningElement>().LastOrDefault();
+
+        // Jedes Element darf nur einmal vorkommen
+        private List<ElementDefinition> AvailableDefinitions => ElementRegistry.Elements
+            .Where(x => !IsUsed(x))
+            .ToList();
+
+        // Nur bei älteren Vorlagen möglich
+        private List<string> DuplicateNames => Template.Elements
+            .GroupBy(x => x.GetType())
+            .Where(x => x.Count() > 1)
+            .Select(x => GetDefinition(x.First()).Name)
+            .ToList();
+
+        private bool IsUsed(ElementDefinition definition) =>
+            Template.Elements.Any(x => x.GetType() == definition.ModelType);
+
+        private void EnsureSigningElement()
+        {
+            if (SigningElement is { } signing)
+            {
+                Template.Elements.Remove(signing);
+                Template.Elements.Add(signing);
+                return;
+            }
+
+            AddElement(ElementRegistry.Elements.First(x => x.ModelType == typeof(FinalSigningElement)), Template.Elements.Count);
+        }
+
         private void AddElement(ElementDefinition definition, int position)
         {
+            if (IsUsed(definition))
+                return;
+
             if (Activator.CreateInstance(definition.ModelType)
                 is not ElementBase element)
                 return;
@@ -149,9 +187,15 @@ namespace WebFormular.Components.Pages.Templates
                 return;
 
             ShowErrors = true;
-            if (TitleMissing || Template.Elements.Count == 0)
+            var error = TitleMissing ? "Bitte einen Titel eingeben."
+                : SigningElement is null ? "Die Unterschriften fehlen in der Vorlage."
+                : DuplicateNames.Count > 0 ? "Bitte entferne die doppelten Elemente."
+                : Template.Elements.Count == 1 ? "Bitte mindestens ein weiteres Element hinzufügen."
+                : null;
+
+            if (error is not null)
             {
-                Snackbar.Add(TitleMissing ? "Bitte einen Titel eingeben." : "Bitte mindestens ein Element hinzufügen.", Severity.Warning);
+                Snackbar.Add(error, Severity.Warning);
                 return;
             }
 

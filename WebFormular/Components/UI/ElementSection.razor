@@ -1,0 +1,33 @@
+@* Einheitlicher Rahmen für alle Formular-Elemente *@
+<section class="el-section">
+    <header class="el-header">
+        <span class="el-icon"><MudIcon Icon="@Icon" /></span>
+        <div class="el-heading">
+            <h3 class="el-title">@Title</h3>
+            @if (Subtitle is not null)
+            {
+                <p class="el-subtitle">@Subtitle</p>
+            }
+        </div>
+        @HeaderContent
+    </header>
+    @ChildContent
+</section>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter]
+    public RenderFragment? Subtitle { get; set; }
+
+    [Parameter]
+    public string Icon { get; set; } = Icons.Material.Rounded.Article;
+
+    /// <summary>Inhalt rechts im Kopf, z. B. ein Status.</summary>
+    [Parameter]
+    public RenderFragment? HeaderContent { get; set; }
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+}

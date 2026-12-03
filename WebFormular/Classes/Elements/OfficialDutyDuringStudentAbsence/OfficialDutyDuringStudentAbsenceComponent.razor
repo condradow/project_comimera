@@ -1,24 +1,30 @@
-﻿@using MudBlazor
+@using MudBlazor
+@using WebFormular.Components.UI
 
-<MudPaper class="pa-4" Elevation="0">
-    <MudText Typo="Typo.h6">
-        Anderweitige dienstliche Tätigkeit auf Anordnung des SL bei Abwesenheit der
-        SuS (vgl. MArbErl SL Pkt 3.3)
-    </MudText>
-    <MudText>
+<ElementSection Title="Anderweitige dienstliche Tätigkeit auf Anordnung des SL bei Abwesenheit der SuS (vgl. MArbErl SL Pkt 3.3)" Icon="@Icons.Material.Rounded.Assignment">
+    <Subtitle>
         Anm.: Die anderweitige dienstliche Tätigkeit ist mit der Abteilungsleitung zu besprechen.
+        <br />
         Anm.: Vertretungen haben grundsätzlich Vorrang vor der anderweitigen dienstlichen Tätigkeit.
-    </MudText>
-    <OfficialDutyDuringStudentAbsenceClarificationComponent model="Model.Entry1" />
-    <MudDivider/>
-    <OfficialDutyDuringStudentAbsenceClarificationComponent model="Model.Entry2" />
-    <MudDivider/>
-    <OfficialDutyDuringStudentAbsenceClarificationComponent model="Model.Entry3" />
-    <MudDivider/>
-    <OfficialDutyDuringStudentAbsenceClarificationComponent model="Model.Entry4" />
-    <MudDivider/>
-    <OfficialDutyDuringStudentAbsenceClarificationComponent model="Model.Entry5" />
-</MudPaper>
+    </Subtitle>
+    <ChildContent>
+        <ElementGroup Label="Eintrag 1">
+            <OfficialDutyDuringStudentAbsenceClarificationComponent model="Model.Entry1" />
+        </ElementGroup>
+        <ElementGroup Label="Eintrag 2">
+            <OfficialDutyDuringStudentAbsenceClarificationComponent model="Model.Entry2" />
+        </ElementGroup>
+        <ElementGroup Label="Eintrag 3">
+            <OfficialDutyDuringStudentAbsenceClarificationComponent model="Model.Entry3" />
+        </ElementGroup>
+        <ElementGroup Label="Eintrag 4">
+            <OfficialDutyDuringStudentAbsenceClarificationComponent model="Model.Entry4" />
+        </ElementGroup>
+        <ElementGroup Label="Eintrag 5">
+            <OfficialDutyDuringStudentAbsenceClarificationComponent model="Model.Entry5" />
+        </ElementGroup>
+    </ChildContent>
+</ElementSection>
 
 
 @code {

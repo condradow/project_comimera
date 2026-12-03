@@ -1,42 +1,43 @@
-﻿@using MudBlazor
+@using MudBlazor
 @using WebFormular.Enum
-<MudPaper class="pa-1 ma-1" Elevation="0">
-    <MudStack Spacing="1">
-        <MudGrid>
-            <MudItem xs="12" md="6">
-                <MudStack Row Spacing="1">
-                    <MudDatePicker @bind-Date="clarification.Date" Label="Datum" IconSize="Size.Small" Variant="Variant.Text" />
-                    <MudSelect T="Weekdays?" @bind-Value="clarification.Weekday" ToStringFunc="@(x => x?.GetDisplayName() ?? x.ToString())" Label="Tag" Variant="Variant.Text">
-                        @foreach (var weekday in Enum.GetValues<Weekdays>())
-                        {
-                            <MudSelectItem Value="@((Weekdays?)weekday)">
-                                @weekday.GetDisplayName()
-                            </MudSelectItem>
-                        }
-                        <MudNumericField T="int?" @bind-Value="clarification.TeachingPeriod" Label="U-Std" Variant="Variant.Text" Min="1" />
-                        <MudNumericField T="int?" @bind-Value="clarification.RoomNumber1" Label="Raum" Variant="Variant.Text" Min="1" />
-
-                    </MudSelect>
-                </MudStack>
-            </MudItem>
-            <MudItem xs="12" md="6">
-                <MudStack Row Spacing="1"> 
-                    <MudSelect T="LessonChangeRequestType?"
-                               @bind-Value="clarification.SelectedType" ToStringFunc="@(x => x?.GetDisplayName() ?? x.ToString())" Label="Bemerkung" Variant="Variant.Text" Dense="true" Clearable="true">
-                        @foreach (var type in Enum.GetValues<LessonChangeRequestType>())
-                        {
-                            <MudSelectItem Value="@((LessonChangeRequestType?)type)">
-                                @type.GetDisplayName()
-                            </MudSelectItem>
-                        }
-                    </MudSelect>
-                    <MudDatePicker @bind-Date="clarification.SelectedDate" IconSize="Size.Small" Label="am" Variant="Variant.Text" />
-                    <MudNumericField T="int?" @bind-Value="clarification.SelectedTeachingPeriod" Label="U-Std" Variant="Variant.Text" Min="1" />
-                </MudStack>
-            </MudItem>
-        </MudGrid>
-    </MudStack>
-</MudPaper>
+<MudGrid Spacing="3">
+    <MudItem xs="12" sm="6" md="3">
+        <MudDatePicker @bind-Date="clarification.Date" Label="Datum" IconSize="Size.Small" Variant="Variant.Outlined" Margin="Margin.Dense" />
+    </MudItem>
+    <MudItem xs="12" sm="6" md="3">
+        <MudSelect T="Weekdays?" @bind-Value="clarification.Weekday" ToStringFunc="@(x => x?.GetDisplayName() ?? x.ToString())" Label="Tag" Variant="Variant.Outlined" Margin="Margin.Dense">
+            @foreach (var weekday in Enum.GetValues<Weekdays>())
+            {
+                <MudSelectItem Value="@((Weekdays?)weekday)">
+                    @weekday.GetDisplayName()
+                </MudSelectItem>
+            }
+        </MudSelect>
+    </MudItem>
+    <MudItem xs="6" sm="6" md="3">
+        <MudNumericField T="int?" @bind-Value="clarification.TeachingPeriod" Label="U-Std" Variant="Variant.Outlined" Margin="Margin.Dense" Min="1" />
+    </MudItem>
+    <MudItem xs="6" sm="6" md="3">
+        <MudNumericField T="int?" @bind-Value="clarification.RoomNumber1" Label="Raum" Variant="Variant.Outlined" Margin="Margin.Dense" Min="1" />
+    </MudItem>
+    <MudItem xs="12" md="6">
+        <MudSelect T="LessonChangeRequestType?"
+                   @bind-Value="clarification.SelectedType" ToStringFunc="@(x => x?.GetDisplayName() ?? x.ToString())" Label="Bemerkung" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Clearable="true">
+            @foreach (var type in Enum.GetValues<LessonChangeRequestType>())
+            {
+                <MudSelectItem Value="@((LessonChangeRequestType?)type)">
+                    @type.GetDisplayName()
+                </MudSelectItem>
+            }
+        </MudSelect>
+    </MudItem>
+    <MudItem xs="6" md="3">
+        <MudDatePicker @bind-Date="clarification.SelectedDate" IconSize="Size.Small" Label="am" Variant="Variant.Outlined" Margin="Margin.Dense" />
+    </MudItem>
+    <MudItem xs="6" md="3">
+        <MudNumericField T="int?" @bind-Value="clarification.SelectedTeachingPeriod" Label="U-Std" Variant="Variant.Outlined" Margin="Margin.Dense" Min="1" />
+    </MudItem>
+</MudGrid>
 @code {
 
     [Parameter, EditorRequired]

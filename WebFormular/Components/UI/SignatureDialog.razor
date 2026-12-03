@@ -1,0 +1,48 @@
+@* Zeichenfläche für eine Unterschrift. Ergebnis: byte[] (leer = Unterschrift entfernen) *@
+<MudDialog>
+    <DialogContent>
+        <MudText Typo="Typo.body2" Class="mud-text-secondary mb-3">Unterschreibe mit Maus, Finger oder Stift im weißen Feld.</MudText>
+        <div class="sig-pad">
+            <SignaturePad @key="_padKey" Value="@_value" ValueChanged="@OnValueChanged" Options="_options" ShowClearButton="false" style="width: 100%; height: 220px;" />
+            <div class="sig-pad-line"></div>
+        </div>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Clear" Disabled="@(_value.Length == 0)" Color="Color.Error" StartIcon="@Icons.Material.Rounded.Delete">Leeren</MudButton>
+        <MudSpacer />
+        <MudButton OnClick="@(() => MudDialog.Cancel())">Abbrechen</MudButton>
+        <MudButton OnClick="@(() => MudDialog.Close(DialogResult.Ok(_value)))" Variant="Variant.Filled" Color="Color.Primary"
+                   Disabled="@(_value.Length == 0 && Signature.Length == 0)">
+            @(_value.Length == 0 && Signature.Length > 0 ? "Unterschrift entfernen" : "Übernehmen")
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter]
+    public byte[] Signature { get; set; } = [];
+
+    private byte[] _value = [];
+    private int _padKey;
+
+    protected override void OnInitialized() => _value = Signature;
+
+    private void OnValueChanged(byte[] value) => _value = value;
+
+    private void Clear()
+    {
+        _value = [];
+        _padKey++; // Zeichenfläche leer neu aufbauen
+    }
+
+    private SignaturePadOptions _options = new SignaturePadOptions
+    {
+        LineCap = LineCap.Round,
+        LineJoin = LineJoin.Round,
+        LineWidth = 2,
+        StrokeStyle = System.Drawing.Color.Blue
+    };
+}

@@ -1,85 +1,39 @@
-﻿@using MudBlazor
+@using MudBlazor
+@using WebFormular.Components.UI
 
-<MudPaper Class="pa-4" Elevation="0">
+@* Kann man hier nur 1 Auswählen? dann könnte man hierraus ein select machen *@
+<ElementSection Title="Sonstige Veranstaltungen" Icon="@Icons.Material.Rounded.Event">
+    <ElementGroup Label="Art der Veranstaltung" Class="el-rows el-rows-2">
+        <MudCheckBox @bind-Checked="Model.Project" T="Boolean" Color="Color.Primary" Class="el-check">
+            Projekt
+        </MudCheckBox>
+        <MudCheckBox @bind-Checked="Model.InternationalEvent" T="Boolean" Color="Color.Primary" Class="el-check">
+            Internationale Veranstaltung
+        </MudCheckBox>
+        <MudCheckBox @bind-Checked="Model.Other" T="Boolean" Color="Color.Primary" Class="el-check">
+            sonstiges (z.B. Prüfungen)
+        </MudCheckBox>
+    </ElementGroup>
 
-    <MudGrid Spacing="1">
-        <MudItem xs="12">
-            <MudText Typo="Typo.caption" Color="Color.Error">Kann man hier nur 1 Auswählen? dann könnte man hierraus ein select machen</MudText>
+    <ElementGroup Label="Angaben" Class="el-fields">
+        <MudTextField @bind-Value="Model.TopicOrLocation" Label="Thema/Ort" Variant="Variant.Outlined" Margin="Margin.Dense" FullWidth />
+        <MudTextField @bind-Value="Model.AdditionalTeachers" Label="Zusätzlich teilnehmende Lehrkräfte" Variant="Variant.Outlined" Margin="Margin.Dense" FullWidth />
+    </ElementGroup>
 
-        </MudItem>
-        <!-- Art der Veranstaltung / Fahrt -->
-        <MudItem xs="12">
-            <MudText>Sonstige Veranstaltungen</MudText>
-        </MudItem>
-        
-        <MudItem xs="6" class="pa-0">
-            <MudCheckBox @bind-Checked="Model.Project"
-                         T="Boolean">
-                Projekt
-            </MudCheckBox>
-        </MudItem>
+    <ElementGroup Label="Zeitraum der Abwesenheit" Class="el-rows">
+        <div class="el-row">
+            <span class="el-row-label">Beginn</span>
+            <MudDatePicker Label="Datum" @bind-Date="BeginDate" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            <MudTimePicker Label="Uhrzeit" @bind-Time="BeginTime" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        </div>
+        <div class="el-row">
+            <span class="el-row-label">Ende</span>
+            <MudDatePicker Label="Datum" @bind-Date="EndDate" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            <MudTimePicker Label="Uhrzeit" @bind-Time="EndTime" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        </div>
+    </ElementGroup>
 
-        <MudItem xs="6" class="pa-0">
-            <MudCheckBox @bind-Checked="Model.InternationalEvent"
-                         T="Boolean">
-                Internationale Veranstaltung
-            </MudCheckBox>
-        </MudItem>
-
-        <MudItem xs="6" class="pa-0">
-            <MudCheckBox @bind-Checked="Model.Other"
-                         T="Boolean">
-                         sonstiges (z.B. Prüfungen)
-            </MudCheckBox>
-        </MudItem>
-
-       
-
-        <!-- Ziel -->
-
-        <MudItem xs="12">
-            <MudTextField @bind-Value="Model.TopicOrLocation"
-                          Label="Thema/Ort"
-                          Variant="Variant.Outlined"
-                          FullWidth />
-        </MudItem>
-
-        <MudItem xs="12">
-            <MudTextField @bind-Value="Model.AdditionalTeachers"
-                          Label="Zusätzlich teilnehmende Lehrkräfte"
-                          Variant="Variant.Outlined"
-                          FullWidth />
-        </MudItem>
-        <!-- Beförderungsmittel -->
-        <!-- Weitere Lehrkräfte -->
-
-        
-
-
-        <MudItem xs="4" md="2">
-            <MudText>Beginn der Abwesenheit:</MudText>
-        </MudItem>
-        <MudItem xs="4" md="2">
-            <MudDatePicker Label="Datum" @bind-Date="BeginDate" />
-        </MudItem>
-        <MudItem xs="4" md="2">
-            <MudTimePicker Label="Uhrzeit" @bind-Time="BeginTime" />
-        </MudItem>
-        <MudItem xs="4" md="2">
-            <MudText>Ende der Abwesenheit:</MudText>
-        </MudItem>
-        <MudItem xs="4" md="2">
-            <MudDatePicker Label="Datum" @bind-Date="EndDate" />
-        </MudItem>
-        <MudItem xs="4" md="2">
-            <MudTimePicker Label="Uhrzeit" @bind-Time="EndTime" />
-        </MudItem>
-        <MudItem xs="12">
-            <MudTextField @bind-Value="Model.Transportation"
-                          Label="Beförderungsmittel"
-                          Variant="Variant.Outlined"
-                          FullWidth />
-        </MudItem>
-    </MudGrid>
-
-</MudPaper>
+    <ElementGroup Label="Anreise" Class="el-fields">
+        <MudTextField @bind-Value="Model.Transportation" Label="Beförderungsmittel" Variant="Variant.Outlined" Margin="Margin.Dense" FullWidth />
+    </ElementGroup>
+</ElementSection>

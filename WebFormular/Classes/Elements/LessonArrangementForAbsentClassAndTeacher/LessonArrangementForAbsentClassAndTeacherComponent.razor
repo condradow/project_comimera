@@ -1,18 +1,13 @@
-﻿@using MudBlazor
-<MudGrid>
-    <MudItem xs="12">
-        <MudText Typo="Typo.h6">
-            Unterrichtsorganisation bei Abwesenheit von Klasse(n) und Lehrer(n)
-        </MudText>
-    </MudItem>
+@using MudBlazor
+@using WebFormular.Components.UI
 
-    <MudItem xs="12">
-        <MudCheckBox @bind-Checked="Model.InfoToPersonel" T="Boolean">
+<ElementSection Title="Unterrichtsorganisation bei Abwesenheit von Klasse(n) und Lehrer(n)" Icon="@Icons.Material.Rounded.Groups">
+    <ElementGroup Class="el-rows">
+        <MudCheckBox @bind-Checked="Model.InfoToPersonel" T="Boolean" Color="Color.Primary" Class="el-check">
             Info an freigesetzte Lehrkräfte (per Email oder persönlich durch antragstellende LK)
         </MudCheckBox>
-    </MudItem>
-
-</MudGrid>
+    </ElementGroup>
+</ElementSection>
 @code {
     [Parameter, EditorRequired]
     public LessonArrangementForAbsentClassAndTeacher Model { get; set; } = null!;

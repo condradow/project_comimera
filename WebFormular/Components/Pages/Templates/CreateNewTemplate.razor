@@ -68,34 +68,50 @@
 
         <MudText Typo="Typo.h6" Class="mb-4">Elemente (@Template.Elements.Count)</MudText>
 
-        @if (Template.Elements.Count == 0)
+        @if (DuplicateNames.Count > 0)
         {
-            <MudPaper Class="pa-8 text-center" Outlined="true">
+            <MudAlert Severity="Severity.Warning" Class="mb-4">
+                Jedes Element darf nur einmal vorkommen. Bitte entferne die doppelten: @string.Join(", ", DuplicateNames)
+            </MudAlert>
+        }
+
+        @if (Template.Elements.Count <= 1)
+        {
+            <MudPaper Class="pa-8 mb-4 text-center" Outlined="true">
                 <MudIcon Icon="@Icons.Material.Filled.AddBox" Size="Size.Large" Color="Color.Secondary" />
                 <MudText Typo="Typo.body1" Class="mt-3 mb-4" Color="@(ShowErrors ? Color.Error : Color.Secondary)">
-                    @(ShowErrors ? "Bitte mindestens ein Element hinzufügen." : "Noch keine Elemente hinzugefügt.")
+                    @(ShowErrors ? "Bitte mindestens ein weiteres Element hinzufügen." : "Füge die Elemente hinzu, die über den Unterschriften stehen sollen.")
                 </MudText>
                 @AddMenu(0)
             </MudPaper>
         }
-        else
-        {
+
             @for (var i = 0; i < Template.Elements.Count; i++)
             {
                 var index = i;
                 var element = Template.Elements[index];
                 var name = GetDefinition(element).Name;
+                var required = element == SigningElement;
 
-                <div @key="element">
-                    <MudPaper Outlined="true">
+                <div @key="element" class="mb-2">
+                    <MudPaper Outlined="true" Class="@(required ? "template-required" : null)">
                         <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1" Class="px-4 py-2">
                             <MudText Typo="Typo.subtitle1" Class="flex-grow-1"><b>@(index + 1).</b> @name</MudText>
+                            @if (required)
+                            {
+                                <MudTooltip Text="Die Unterschriften gehören zu jeder Vorlage und stehen immer am Ende.">
+                                    <MudChip T="string" Size="Size.Small" Color="Color.Primary" Icon="@Icons.Material.Filled.Lock" Class="ma-0">Pflichtelement</MudChip>
+                                </MudTooltip>
+                            }
+                            else
+                            {
                             <MudIconButton Icon="@Icons.Material.Filled.KeyboardArrowUp" Color="Color.Primary" Disabled="@(index == 0)"
                                            OnClick="@(() => MoveElement(index, -1))" aria-label="@($"{name} nach oben")" />
-                            <MudIconButton Icon="@Icons.Material.Filled.KeyboardArrowDown" Color="Color.Primary" Disabled="@(index == Template.Elements.Count - 1)"
+                            <MudIconButton Icon="@Icons.Material.Filled.KeyboardArrowDown" Color="Color.Primary" Disabled="@(index >= Template.Elements.Count - 2)"
                                            OnClick="@(() => MoveElement(index, 1))" aria-label="@($"{name} nach unten")" />
                             <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error"
                                            OnClick="@(() => RemoveElement(index))" aria-label="@($"{name} entfernen")" />
+                            }
                         </MudStack>
                         <MudDivider />
                         <div class="pa-4">
@@ -103,11 +119,18 @@
                         </div>
                     </MudPaper>
 
-                    <div class="d-flex justify-center my-2">
-                        @AddMenu(index + 1)
-                    </div>
+                    @if (!required && AvailableDefinitions.Count > 0)
+                    {
+                        <div class="d-flex justify-center my-2">
+                            @AddMenu(index + 1)
+                        </div>
+                    }
                 </div>
             }
+
+        @if (AvailableDefinitions.Count == 0)
+        {
+            <MudText Typo="Typo.body2" Align="Align.Center" Class="mud-text-secondary mt-4">Alle verfügbaren Elemente sind in dieser Vorlage enthalten.</MudText>
         }
 
         <MudPaper Elevation="4" Class="d-flex justify-end pa-4 mt-6 mb-4" Style="position:sticky; bottom:16px; z-index:10;">
@@ -127,7 +150,7 @@
     // Auswahlmenü, das ein Element an der angegebenen Position einfügt
     private RenderFragment AddMenu(int position) =>
         @<MudMenu Label="Element hinzufügen" StartIcon="@Icons.Material.Filled.Add" Color="Color.Primary" Variant="Variant.Text" MaxHeight="400">
-            @foreach (var definition in ElementRegistry.Elements)
+            @foreach (var definition in AvailableDefinitions)
             {
                 <MudMenuItem OnClick="@(() => AddElement(definition, position))">@definition.Name</MudMenuItem>
             }

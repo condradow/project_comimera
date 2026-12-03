@@ -1,42 +1,31 @@
-﻿@using MudBlazor
-<MudPaper class="pa-4" Elevation="0">
-    <MudGrid>
-        <MudItem xs="12">
-            <MudText Typo="Typo.h6">Unterrichtsorganisation bei Abwesenheit der Klasse (Klasse abwesend ohne Lehrkraft)</MudText>
-        </MudItem>
-        <MudItem xs="12">
-            <MudCheckBox @bind-Checked="Model.InfoToPersonel" T="Boolean">
-                Info an freigesetzte Lehrkräfte (per Email oder persönlich durch Klassenlehrer*in)
-            </MudCheckBox>
-        </MudItem>
-        <MudItem xs="2">
-            <MudCheckBox T="Boolean" @bind-checked=""></MudCheckBox>
-        </MudItem>
-        <MudItem xs="10">
-            <MudStack Row>
-                <MudTextField @bind-Value="Model.AffectedClassOrPart" Label="Klasse/Klassenteil"></MudTextField>
-                <MudTextField @bind-Value="Model.AffectedReasoning" Label="Grund(z.B. Prüfung, ÜLU)"></MudTextField>
-            </MudStack>
-        </MudItem>
-        <MudItem xs="4" md="2">
-            <MudText>Beginn der Abwesenheit:</MudText>
-        </MudItem>
-        <MudItem xs="4" md="2">
-            <MudDatePicker Label="Datum" @bind-Date="BeginDate" />
-        </MudItem>
-        <MudItem xs="4" md="2">
-            <MudTimePicker Label="Uhrzeit" @bind-Time="BeginTime" />
-        </MudItem>
-        <MudItem xs="4" md="2">
-            <MudText>Ende der Abwesenheit:</MudText>
-        </MudItem>
-        <MudItem xs="4" md="2">
-            <MudDatePicker Label="Datum" @bind-Date="EndDate" />
-        </MudItem>
-        <MudItem xs="4" md="2">
-            <MudTimePicker Label="Uhrzeit" @bind-Time="EndTime" />
-        </MudItem>
-    </MudGrid>
-</MudPaper>
+@using MudBlazor
+@using WebFormular.Components.UI
 
+<ElementSection Title="Unterrichtsorganisation bei Abwesenheit der Klasse (Klasse abwesend ohne Lehrkraft)" Icon="@Icons.Material.Rounded.GroupOff">
+    <ElementGroup Class="el-rows">
+        <MudCheckBox @bind-Checked="Model.InfoToPersonel" T="Boolean" Color="Color.Primary" Class="el-check">
+            Info an freigesetzte Lehrkräfte (per Email oder persönlich durch Klassenlehrer*in)
+        </MudCheckBox>
+    </ElementGroup>
 
+    <ElementGroup Label="Betroffene Klasse">
+        <div class="el-inline">
+            <MudCheckBox T="Boolean" @bind-checked="" Color="Color.Primary"></MudCheckBox>
+            <MudTextField @bind-Value="Model.AffectedClassOrPart" Label="Klasse/Klassenteil" Variant="Variant.Outlined" Margin="Margin.Dense"></MudTextField>
+            <MudTextField @bind-Value="Model.AffectedReasoning" Label="Grund(z.B. Prüfung, ÜLU)" Variant="Variant.Outlined" Margin="Margin.Dense"></MudTextField>
+        </div>
+    </ElementGroup>
+
+    <ElementGroup Label="Zeitraum der Abwesenheit" Class="el-rows">
+        <div class="el-row">
+            <span class="el-row-label">Beginn</span>
+            <MudDatePicker Label="Datum" @bind-Date="BeginDate" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            <MudTimePicker Label="Uhrzeit" @bind-Time="BeginTime" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        </div>
+        <div class="el-row">
+            <span class="el-row-label">Ende</span>
+            <MudDatePicker Label="Datum" @bind-Date="EndDate" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            <MudTimePicker Label="Uhrzeit" @bind-Time="EndTime" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        </div>
+    </ElementGroup>
+</ElementSection>

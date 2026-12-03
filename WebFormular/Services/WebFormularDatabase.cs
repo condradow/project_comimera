@@ -364,10 +364,10 @@ WHERE Id = @Id;", con, tx))
             }
         }
 
-        // 2) Vorhandene Element-Ids des Dokuments
-        var existing = new HashSet<Guid>();
+        // 2) Vorhandene Element-Ids des Dokuments in gespeicherter Reihenfolge
+        var existing = new List<Guid>();
         await using (var cmd = new SqlCommand(
-            $"SELECT Id FROM dbo.{t.Elements} WHERE {t.ParentColumn} = @ParentId;", con, tx))
+            $"SELECT Id FROM dbo.{t.Elements} WHERE {t.ParentColumn} = @ParentId ORDER BY CreatedOn, Id;", con, tx))
         {
             cmd.Parameters.Add(Guidp("@ParentId", form.Id));
             await using var reader = await cmd.ExecuteReaderAsync(ct);
@@ -384,7 +384,12 @@ WHERE Id = @Id;", con, tx))
             await cmd.ExecuteNonQueryAsync(ct);
         }
 
-        // 4) Vorhandene aktualisieren, neue hinten anhängen
+        // Die Sortierung läuft über CreatedOn: nur neu schreiben, wenn sich die Reihenfolge geändert hat
+        // (verschoben oder neues Element nicht am Ende eingefügt)
+        var kept = existing.Where(keep.Contains).ToList();
+        var orderChanged = !form.Elements.Take(kept.Count).Select(e => e.Id).SequenceEqual(kept);
+
+        // 4) Vorhandene aktualisieren, neue anlegen
         for (var i = 0; i < form.Elements.Count; i++)
         {
             var element = form.Elements[i];
@@ -395,9 +400,10 @@ WHERE Id = @Id;", con, tx))
 
                 await using var cmd = new SqlCommand($@"
 UPDATE dbo.{t.Elements}
-SET JSONData = @Json, ModifiedOn = @On, ModifiedBy = @By
+SET JSONData = @Json, ModifiedOn = @On, ModifiedBy = @By, CreatedOn = ISNULL(@CreatedOn, CreatedOn)
 WHERE Id = @Id;", con, tx);
                 cmd.Parameters.Add(Guidp("@Id", element.Id));
+                cmd.Parameters.Add(Date("@CreatedOn", orderChanged ? now.AddMilliseconds(i * 10) : null));
                 cmd.Parameters.Add(LongText("@Json", ElementJson.Serialize(element)));
                 cmd.Parameters.Add(Date("@On", now));
                 cmd.Parameters.Add(Text("@By", 100, user));

@@ -8,29 +8,44 @@
 
 
     <MudPaper Elevation="1" Class="pa-4">
-        <MudTextField @bind-Value="SearchString" Placeholder="Titel oder Lehrer suchen..." Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" DebounceInterval="300" Clearable="true" Class="mb-2" />
+        <MudTextField @bind-Value="SearchString" Placeholder="@(IsTemplateList ? "Titel, Beschreibung oder Ersteller suchen..." : "Titel oder Lehrer suchen...")" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" DebounceInterval="300" Clearable="true" Class="mb-2" />
 
+        @if (!IsTemplateList)
+        {
         <MudChipSet T="StatusFilter" @bind-SelectedValue="SelectedStatus" SelectionMode="SelectionMode.SingleSelection" CheckMark="true" Class="mb-2">
             <MudChip Value="StatusFilter.All" Text="Alle" Default="true" />
             <MudChip Value="StatusFilter.Open" Text="Offen" Color="Color.Warning" />
             <MudChip Value="StatusFilter.Approved" Text="Genehmigt" Color="Color.Success" />
             <MudChip Value="StatusFilter.Drafts" Text="Entwürfe" />
         </MudChipSet>
+        }
 
         <MudDataGrid T="DocumentBase" Items="@Documents" Filterable="true" SortMode="SortMode.Multiple" FilterMode="DataGridFilterMode.ColumnFilterMenu" Dense="false" Hover="true" Striped="false" QuickFilter="@QuickFilter" Elevation="0" RowsPerPage="25" Loading="@Loading"
                      RowClick="HandleRowClick" RowClass="@(OnRowClick.HasDelegate || OnRowDoubleClick.HasDelegate ? "cursor-pointer" : null)">
             <Columns>
                 <PropertyColumn Property="x => x.Title" Title="Titel" />
-                <PropertyColumn Property="x => x.Teacher" Title="Lehrer">
-                    <CellTemplate>@context.Item.Teacher?.Username</CellTemplate>
-                </PropertyColumn>
+                @if (IsTemplateList)
+                {
+                    <PropertyColumn Property="x => x.Description" Title="Beschreibung" />
+                    <PropertyColumn Property="x => x.Elements.Count" Title="Elemente" />
+                    <PropertyColumn Property="x => x.CreatedByName" Title="Ersteller" />
+                }
+                else
+                {
+                    <PropertyColumn Property="x => x.Teacher" Title="Lehrer">
+                        <CellTemplate>@context.Item.Teacher?.Username</CellTemplate>
+                    </PropertyColumn>
+                }
                 <PropertyColumn Property="x => x.CreatedOn" Title="Erstellt" Format="dd.MM.yyyy HH:mm" />
                 <PropertyColumn Property="x => x.ModifiedOn" Title="Bearbeitet" Format="dd.MM.yyyy HH:mm" InitialDirection="SortDirection.Descending" />
+                @if (!IsTemplateList)
+                {
                 <TemplateColumn Title="Status" Sortable="true" SortBy="@(x => (int?)x.GetDocumentStatus() ?? -1)">
                     <CellTemplate>
                         <StatusComponent Document="@context.Item" />
                     </CellTemplate>
                 </TemplateColumn>
+                }
                 @if (DeleteAction is not null)
                 {
                     <TemplateColumn Title="" Sortable="false" Filterable="false" CellStyle="width:1%;">
@@ -59,16 +74,16 @@
                 {
                     <MudStack AlignItems="AlignItems.Center" Class="pa-6">
                         <MudIcon Icon="@Icons.Material.Filled.SearchOff" Size="Size.Large" Color="Color.Secondary" />
-                        <MudText>Keine Anträge passen zu Suche oder Filter.</MudText>
-                        <MudButton Variant="Variant.Text" Color="Color.Primary" OnClick="ResetFilters">Filter zurücksetzen</MudButton>
+                        <MudText>@(IsTemplateList ? "Keine Vorlagen passen zur Suche." : "Keine Anträge passen zu Suche oder Filter.")</MudText>
+                        <MudButton Variant="Variant.Text" Color="Color.Primary" OnClick="ResetFilters">@(IsTemplateList ? "Suche zurücksetzen" : "Filter zurücksetzen")</MudButton>
                     </MudStack>
                 }
                 else
                 {
                     <MudStack AlignItems="AlignItems.Center" Class="pa-6">
                         <MudIcon Icon="@Icons.Material.Filled.Inbox" Size="Size.Large" Color="Color.Secondary" />
-                        <MudText>Hier sind noch keine Anträge.</MudText>
-                        <MudButton Href="document-overview-personal/create" Variant="Variant.Text" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add">Neuer Antrag</MudButton>
+                        <MudText>@(IsTemplateList ? "Hier sind noch keine Vorlagen." : "Hier sind noch keine Anträge.")</MudText>
+                        <MudButton Href="@(IsTemplateList ? "create-new-template" : "document-overview-personal/create")" Variant="Variant.Text" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add">@(IsTemplateList ? "Neue Vorlage" : "Neuer Antrag")</MudButton>
                     </MudStack>
                 }
             </NoRecordsContent>
@@ -97,6 +112,10 @@
 
     [Parameter]
     public bool Loading { get; set; }
+
+    /// <summary>true = Liste zeigt Vorlagen: ohne Status, dafür mit Beschreibung, Elementen und Ersteller.</summary>
+    [Parameter]
+    public bool IsTemplateList { get; set; }
 
     /// <summary>Löscht den Eintrag, false = existiert nicht mehr. Ohne Wert gibt es keinen Löschen-Button.</summary>
     [Parameter]
@@ -206,6 +225,12 @@
                 SearchString,
                 StringComparison.OrdinalIgnoreCase) == true)
             return true;
+
+        if (IsTemplateList)
+        {
+            return document.Description?.Contains(SearchString, StringComparison.OrdinalIgnoreCase) == true
+                || document.CreatedByName.Contains(SearchString, StringComparison.OrdinalIgnoreCase);
+        }
 
         if (document.Teacher?.Username.Contains(
                 SearchString,

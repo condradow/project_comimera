@@ -1,4 +1,4 @@
-﻿@page "/create-new-template"
+@page "/create-new-template"
 @page "/template-overview/edit/{Id:guid}"
 
 @using WebFormular.Classes
@@ -9,19 +9,23 @@
 @inject WebFormularDatabase DBContext
 @inject AuthenticationStateProvider AuthenticationStateProvider
 @inject ISnackbar Snackbar
+@inject IDialogService DialogService
+
+<PageTitle>@(Id is null ? "Neue Vorlage" : "Vorlage bearbeiten")</PageTitle>
+
+<NavigationLock OnBeforeInternalNavigation="ConfirmLeaveAsync" ConfirmExternalNavigation="HasUnsavedChanges()" />
+
 <MudContainer MaxWidth="MaxWidth.Large" Class="mt-8">
+
+    <MudButton Href="template-overview" StartIcon="@Icons.Material.Filled.ArrowBack" Class="mb-4">Zurück zu den Vorlagen</MudButton>
 
     <MudText Typo="Typo.h4" Class="mb-2">
         @(Id is null ? "Neue Dokumentvorlage" : "Dokumentvorlage bearbeiten")
     </MudText>
 
-    <MudText Typo="Typo.body1"
-             Color="Color.Secondary"
-             Class="mb-6">
+    <MudText Typo="Typo.body1" Color="Color.Secondary" Class="mb-6">
         @(Id is null ? "Erstelle eine neue Vorlage und füge die benötigten Elemente hinzu." : "Passe die Vorlage und ihre Elemente an.")
     </MudText>
-
-    <MudButton Href="template-overview" StartIcon="@Icons.Material.Filled.ArrowBack" Class="mb-4">Zurück zu den Vorlagen</MudButton>
 
     @if (IsLoading)
     {
@@ -33,165 +37,99 @@
     }
     else
     {
+        <MudPaper Class="pa-6 mb-6" Outlined="true">
+            <MudText Typo="Typo.h6" Class="mb-4">Allgemeine Informationen</MudText>
 
-
-   
-
-    <MudPaper Class="pa-6 mb-6" Outlined="true">
-
-        <MudText Typo="Typo.h6" Class="mb-4">
-            Allgemeine Informationen
-        </MudText>
-
-        <MudGrid>
-
-            <MudItem xs="12">
-                <MudTextField @bind-Value="Template.Title"
-                              Label="Titel"
-                              Variant="Variant.Outlined"
-                              Required="true"
-                              FullWidth="true" />
-            </MudItem>
-
-            <MudItem xs="12">
-                <MudTextField @bind-Value="Template.Description"
-                              Label="Beschreibung"
-                              Variant="Variant.Outlined"
-                              Lines="3"
-                              FullWidth="true" />
-            </MudItem>
-
-        </MudGrid>
-
-    </MudPaper>
-
-
-    @* =========================
-       ELEMENT HINZUFÜGEN
-       ========================= *@
-
-    <MudPaper Class="pa-6 mb-6" Outlined="true">
-
-        <MudText Typo="Typo.h6" Class="mb-4">
-            Element hinzufügen
-        </MudText>
-
-        <MudGrid>
-
-            <MudItem xs="12" md="8">
-
-                <MudSelect T="ElementDefinition"
-                           @bind-Value="SelectedDefinition"
-                           Label="Element auswählen"
-                           Variant="Variant.Outlined"
-                           FullWidth="true">
-
-                    @foreach (var definition in ElementRegistry.Elements)
-                    {
-                        <MudSelectItem T="ElementDefinition"
-                                       Value="@definition">
-                            @definition.Name
-                        </MudSelectItem>
-                    }
-
-                </MudSelect>
-
-            </MudItem>
-
-            <MudItem xs="12" md="4">
-
-                <MudButton Variant="Variant.Filled"
-                           Color="Color.Primary"
-                           StartIcon="@Icons.Material.Filled.Add"
-                           FullWidth="true"
-                           OnClick="AddElement"
-                           Disabled="@(SelectedDefinition is null)">
-
-                    Hinzufügen
-
-                </MudButton>
-
-            </MudItem>
-
-        </MudGrid>
-
-    </MudPaper>
-
-
-    @* =========================
-       ELEMENTE
-       ========================= *@
-
-    
-
-    @if (Template.Elements.Count == 0)
-    {
-        <MudPaper Class="pa-8 text-center"
-                  Outlined="true">
-
-            <MudIcon Icon="@Icons.Material.Filled.AddBox"
-                     Size="Size.Large"
-                     Color="Color.Secondary" />
-
-            <MudText Typo="Typo.body1"
-                     Class="mt-3"
-                     Color="Color.Secondary">
-                Noch keine Elemente hinzugefügt.
-            </MudText>
-
+            <MudGrid>
+                <MudItem xs="12">
+                    <MudTextField @bind-Value="Template.Title"
+                                  Label="Titel"
+                                  Variant="Variant.Outlined"
+                                  Required="true"
+                                  MaxLength="MaxTextLength"
+                                  Counter="MaxTextLength"
+                                  Immediate="true"
+                                  Error="@(ShowErrors && TitleMissing)"
+                                  ErrorText="Bitte einen Titel eingeben."
+                                  FullWidth="true" />
+                </MudItem>
+                <MudItem xs="12">
+                    <MudTextField @bind-Value="Template.Description"
+                                  Label="Beschreibung"
+                                  Variant="Variant.Outlined"
+                                  Lines="3"
+                                  MaxLength="MaxTextLength"
+                                  Counter="MaxTextLength"
+                                  Immediate="true"
+                                  FullWidth="true" />
+                </MudItem>
+            </MudGrid>
         </MudPaper>
-    }
-    else
-    {
-        @for (var i = 0; i < Template.Elements.Count; i++)
+
+        <MudText Typo="Typo.h6" Class="mb-4">Elemente (@Template.Elements.Count)</MudText>
+
+        @if (Template.Elements.Count == 0)
         {
-            var index = i;
-            var element = Template.Elements[index];
-            
-            <MudPaper Class="pt-3" Elevation="0">
-
-              <MudStack AlignItems="AlignItems.Center">
-
-           
-                <MudStack Row>
-                    <DynamicComponent Type="@GetComponentType(element)"
-                                      Parameters="@GetParameters(element)" />
-                    <MudStack AlignItems="AlignItems.Center" Justify="Justify.Center">
-                        <MudIconButton Icon="@Icons.Material.Filled.Delete"Color="Color.Error"OnClick="@(() => RemoveElement(index))" />
-                        <MudIconButton Icon="@Icons.Material.Filled.KeyboardArrowUp" Color="Color.Primary"  />
-                        <MudIconButton Icon="@Icons.Material.Filled.KeyboardArrowDown" Color="Color.Primary"  />
-
-                    
-                    </MudStack>
-
-                </MudStack>
-                <MudIconButton Size="Size.Small" Icon="@Icons.Material.Filled.Add" Color="Color.Primary" />
-                </MudStack>
-              
+            <MudPaper Class="pa-8 text-center" Outlined="true">
+                <MudIcon Icon="@Icons.Material.Filled.AddBox" Size="Size.Large" Color="Color.Secondary" />
+                <MudText Typo="Typo.body1" Class="mt-3 mb-4" Color="@(ShowErrors ? Color.Error : Color.Secondary)">
+                    @(ShowErrors ? "Bitte mindestens ein Element hinzufügen." : "Noch keine Elemente hinzugefügt.")
+                </MudText>
+                @AddMenu(0)
             </MudPaper>
         }
+        else
+        {
+            @for (var i = 0; i < Template.Elements.Count; i++)
+            {
+                var index = i;
+                var element = Template.Elements[index];
+                var name = GetDefinition(element).Name;
+
+                <div @key="element">
+                    <MudPaper Outlined="true">
+                        <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="1" Class="px-4 py-2">
+                            <MudText Typo="Typo.subtitle1" Class="flex-grow-1"><b>@(index + 1).</b> @name</MudText>
+                            <MudIconButton Icon="@Icons.Material.Filled.KeyboardArrowUp" Color="Color.Primary" Disabled="@(index == 0)"
+                                           OnClick="@(() => MoveElement(index, -1))" aria-label="@($"{name} nach oben")" />
+                            <MudIconButton Icon="@Icons.Material.Filled.KeyboardArrowDown" Color="Color.Primary" Disabled="@(index == Template.Elements.Count - 1)"
+                                           OnClick="@(() => MoveElement(index, 1))" aria-label="@($"{name} nach unten")" />
+                            <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error"
+                                           OnClick="@(() => RemoveElement(index))" aria-label="@($"{name} entfernen")" />
+                        </MudStack>
+                        <MudDivider />
+                        <div class="pa-4">
+                            <DynamicComponent Type="@GetDefinition(element).ComponentType" Parameters="@GetParameters(element)" />
+                        </div>
+                    </MudPaper>
+
+                    <div class="d-flex justify-center my-2">
+                        @AddMenu(index + 1)
+                    </div>
+                </div>
+            }
+        }
+
+        <MudPaper Elevation="4" Class="d-flex justify-end pa-4 mt-6 mb-4" Style="position:sticky; bottom:16px; z-index:10;">
+            <MudButton Href="template-overview" Class="mr-2">Abbrechen</MudButton>
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       StartIcon="@Icons.Material.Filled.Save"
+                       Disabled="IsSaving"
+                       OnClick="SaveTemplate">
+                @(IsSaving ? "Speichert..." : "Vorlage speichern")
+            </MudButton>
+        </MudPaper>
     }
-
-
-    @* =========================
-       SPEICHERN
-       ========================= *@
-
-    <div class="d-flex justify-end mt-6 mb-10">
-
-        <MudButton Variant="Variant.Filled"
-                   Color="Color.Primary"
-                   Size="Size.Large"
-                   StartIcon="@Icons.Material.Filled.Save"
-                   Disabled="IsSaving"
-                   OnClick="SaveTemplate">
-
-            Vorlage speichern
-
-        </MudButton>
-
-    </div>
-    }
-
 </MudContainer>
 
+@code {
+    // Auswahlmenü, das ein Element an der angegebenen Position einfügt
+    private RenderFragment AddMenu(int position) =>
+        @<MudMenu Label="Element hinzufügen" StartIcon="@Icons.Material.Filled.Add" Color="Color.Primary" Variant="Variant.Text" MaxHeight="400">
+            @foreach (var definition in ElementRegistry.Elements)
+            {
+                <MudMenuItem OnClick="@(() => AddElement(definition, position))">@definition.Name</MudMenuItem>
+            }
+        </MudMenu>;
+}

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.EntityFrameworkCore;
+using MudBlazor;
 using WebFormular.Classes;
 using WebFormular.Components.UI;
 
@@ -8,6 +9,7 @@ namespace WebFormular.Components.Pages.Templates;
 public partial class TemplateOverview
 {
     private List<DocumentBase> Documents { get; set; } = [];
+    private bool IsLoading { get; set; } = true;
     private string SearchString { get; set; } = string.Empty;
     private DocumentBase? SelectedDocument { get; set; }
 
@@ -43,7 +45,7 @@ public partial class TemplateOverview
 
     private async Task OpenPreview(DocumentBase document)
     {
-        if (await DocumentPreviewDialog.ShowAsync(DialogService, document))
+        if (await DocumentPreviewDialog.ShowAsync(DialogService, document, showStatus: false))
             OpenEdit(document);
     }
 
@@ -59,9 +61,14 @@ public partial class TemplateOverview
             this.Documents = await DBContext.GetTemplatesAsync();
 
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            Console.WriteLine("test");
+            Console.WriteLine(ex);
+            Snackbar.Add("Die Vorlagen konnten nicht geladen werden.", Severity.Error);
+        }
+        finally
+        {
+            IsLoading = false;
         }
     }
 }

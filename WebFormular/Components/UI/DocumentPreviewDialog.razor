@@ -5,7 +5,10 @@
         <MudStack Spacing="1" Class="mb-4">
             <MudText Typo="Typo.body2">Erstellt am @Document.CreatedOn.ToString("dd.MM.yyyy HH:mm") von @Document.CreatedByName</MudText>
             <MudText Typo="Typo.body2">Zuletzt bearbeitet am @Document.ModifiedOn.ToString("dd.MM.yyyy HH:mm") von @Document.ModifiedByName</MudText>
-            <StatusComponent Document="@Document" />
+            @if (ShowStatus)
+            {
+                <StatusComponent Document="@Document" />
+            }
         </MudStack>
         <DocumentPreviewComponent Document="@Document" />
     </DialogContent>
@@ -22,12 +25,17 @@
     [Parameter, EditorRequired]
     public DocumentBase Document { get; set; } = default!;
 
+    /// <summary>false bei Vorlagen, dort gibt es keine Unterschriften.</summary>
+    [Parameter]
+    public bool ShowStatus { get; set; } = true;
+
     /// <summary>Öffnet die Vorschau. true, wenn das Dokument zum Bearbeiten geöffnet werden soll.</summary>
-    public static async Task<bool> ShowAsync(IDialogService dialogService, DocumentBase document)
+    public static async Task<bool> ShowAsync(IDialogService dialogService, DocumentBase document, bool showStatus = true)
     {
         var parameters = new DialogParameters<DocumentPreviewDialog>
         {
-            { x => x.Document, document }
+            { x => x.Document, document },
+            { x => x.ShowStatus, showStatus }
         };
 
         var options = new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true, CloseButton = true };

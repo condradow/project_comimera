@@ -7,6 +7,7 @@
 @inject WebFormularDatabase DBContext
 @inject IDialogService DialogService
 @inject NavigationManager NavigationManager
-<MudFab StartIcon="@Icons.Material.Filled.Add" Color="Color.Primary" Href="/create-new-template" Label="Neu" Style="    position: fixed !important; bottom: 24px;right: 24px;z-index: 1000;">
+@inject ISnackbar Snackbar
+<MudFab StartIcon="@Icons.Material.Filled.Add" Color="Color.Primary" Href="/create-new-template" Label="Neue Vorlage" Style="    position: fixed !important; bottom: 24px;right: 24px;z-index: 1000;">
 </MudFab>
-<MyDocumentGrid Documents="this.Documents" OnRowClick="OpenPreview" OnRowDoubleClick="OpenEdit" DeleteAction="DeleteDocument"></MyDocumentGrid>
+<MyDocumentGrid Documents="this.Documents" Loading="this.IsLoading" IsTemplateList="true" OnRowClick="OpenPreview" OnRowDoubleClick="OpenEdit" DeleteAction="DeleteDocument"></MyDocumentGrid>

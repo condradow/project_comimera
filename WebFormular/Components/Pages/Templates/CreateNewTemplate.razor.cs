@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Routing;
 using MudBlazor;
 using WebFormular.Classes;
 using WebFormular.Classes.Elements;
+using WebFormular.Data;
 using WebFormular.Services;
 
 namespace WebFormular.Components.Pages.Templates
@@ -18,6 +20,7 @@ namespace WebFormular.Components.Pages.Templates
         private bool IsSaving { get; set; }
         private string? LoadError { get; set; }
         private bool _initialized;
+        private string _savedSnapshot = string.Empty;
         private Guid? _loadedId;
 
         private DocumentBase Template { get; set; } = NewTemplate();
@@ -41,7 +44,9 @@ namespace WebFormular.Components.Pages.Templates
             _loadedId = Id;
             SavedId = Id;
             LoadError = null;
+            ShowErrors = false;
             Template = NewTemplate();
+            _savedSnapshot = CreateSnapshot();
 
             if (Id is not { } id)
                 return;
@@ -50,7 +55,10 @@ namespace WebFormular.Components.Pages.Templates
             try
             {
                 if (await DBContext.GetTemplateAsync(id) is { } template)
+                {
                     Template = template;
+                    _savedSnapshot = CreateSnapshot();
+                }
                 else
                     LoadError = "Diese Vorlage existiert nicht.";
             }
@@ -65,48 +73,46 @@ namespace WebFormular.Components.Pages.Templates
             }
         }
 
-        private ElementDefinition? SelectedDefinition { get; set; }
+        // Title und Description sind in der Datenbank nvarchar(200)
+        private const int MaxTextLength = 200;
 
+        // Fehler erst nach dem ersten Speicherversuch anzeigen
+        private bool ShowErrors { get; set; }
+        private bool TitleMissing => string.IsNullOrWhiteSpace(Template.Title);
 
-        private void AddElement()
+        private void AddElement(ElementDefinition definition, int position)
         {
-            if (SelectedDefinition is null)
-                return;
-
-            if (Activator.CreateInstance(SelectedDefinition.ModelType)
+            if (Activator.CreateInstance(definition.ModelType)
                 is not ElementBase element)
                 return;
 
             element.Document = Template;
             element.DocumentId = Template.Id;
-            element.Title = SelectedDefinition.Name;
+            element.Title = definition.Name;
 
-            Template.Elements.Add(element);
-
-            SelectedDefinition = null;
+            Template.Elements.Insert(Math.Min(position, Template.Elements.Count), element);
         }
-
 
         private void RemoveElement(int index)
         {
             Template.Elements.RemoveAt(index);
         }
 
-
-        private Type GetComponentType(ElementBase element)
+        private void MoveElement(int index, int offset)
         {
-            var definition = ElementRegistry.Elements
-                .FirstOrDefault(x => x.ModelType == element.GetType());
+            var target = index + offset;
+            if (target < 0 || target >= Template.Elements.Count)
+                return;
 
-            if (definition is null)
-                throw new InvalidOperationException(
-                    $"Für {element.GetType().Name} wurde keine Komponente registriert.");
-
-            return definition.ComponentType;
+            (Template.Elements[index], Template.Elements[target]) = (Template.Elements[target], Template.Elements[index]);
         }
 
+        private static ElementDefinition GetDefinition(ElementBase element) =>
+            ElementRegistry.Elements.FirstOrDefault(x => x.ModelType == element.GetType())
+            ?? throw new InvalidOperationException(
+                $"Für {element.GetType().Name} wurde keine Komponente registriert.");
 
-        private Dictionary<string, object?> GetParameters(ElementBase element)
+        private static Dictionary<string, object?> GetParameters(ElementBase element)
         {
             return new Dictionary<string, object?>
             {
@@ -114,16 +120,46 @@ namespace WebFormular.Components.Pages.Templates
             };
         }
 
+        // Inhalt der Vorlage als Text, um ungespeicherte Änderungen zu erkennen
+        private string CreateSnapshot() =>
+            string.Join('\n', Template.Elements
+                .Select(WebFormularDatabase.SerializeElement)
+                .Prepend(Template.Description)
+                .Prepend(Template.Title));
+
+        private bool HasUnsavedChanges() => !IsLoading && LoadError is null && CreateSnapshot() != _savedSnapshot;
+
+        private async Task ConfirmLeaveAsync(LocationChangingContext context)
+        {
+            if (!HasUnsavedChanges())
+                return;
+
+            var leave = await DialogService.ShowMessageBoxAsync(
+                "Ungespeicherte Änderungen",
+                "Die Vorlage wurde noch nicht gespeichert. Seite trotzdem verlassen?",
+                yesText: "Verlassen", cancelText: "Hier bleiben");
+
+            if (leave != true)
+                context.PreventNavigation();
+        }
 
         private async Task SaveTemplate()
         {
             if (IsSaving)
                 return;
 
+            ShowErrors = true;
+            if (TitleMissing || Template.Elements.Count == 0)
+            {
+                Snackbar.Add(TitleMissing ? "Bitte einen Titel eingeben." : "Bitte mindestens ein Element hinzufügen.", Severity.Warning);
+                return;
+            }
+
             IsSaving = true;
             try
             {
                 var userId = (await AuthenticationStateProvider.GetUserIdAsync()).ToString();
+                var snapshot = CreateSnapshot();
 
                 if (SavedId is null)
                 {
@@ -135,6 +171,7 @@ namespace WebFormular.Components.Pages.Templates
                     return;
                 }
 
+                _savedSnapshot = snapshot;
                 Snackbar.Add("Vorlage gespeichert.", Severity.Success);
             }
             catch (Exception ex)

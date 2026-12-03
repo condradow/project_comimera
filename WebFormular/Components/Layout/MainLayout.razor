@@ -7,12 +7,17 @@
 <MudSnackbarProvider />
 <MudLayout>
     <AuthorizeView>
-        <Authorized>
+        <Authorized Context="auth">
             <MudAppBar Elevation="0">
-                <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start" OnClick="@((e) => DrawerToggle())" />
-                <MudText Typo="Typo.h5" Class="@(_drawerOpen ? "fade-in" : "fade-out")">WebFormular CoMiMeRa</MudText>
+                <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start" OnClick="@((e) => DrawerToggle())" aria-label="Menü ein- oder ausblenden" />
+                <MudLink Href="/" Color="Color.Inherit" Underline="Underline.None" Typo="Typo.h6" Class="text-truncate">WebFormular CoMiMeRa</MudLink>
                 <MudSpacer />
-                <MudIconButton Icon="@(DarkLightModeButtonIcon)" Color="Color.Inherit" OnClick="@DarkModeToggle" />
+                <MudIconButton Icon="@(DarkLightModeButtonIcon)" Color="Color.Inherit" OnClick="@DarkModeToggle" aria-label="@(_isDarkMode ? "Heller Modus" : "Dunkler Modus")" />
+                <MudMenu Icon="@Icons.Material.Filled.AccountCircle" Color="Color.Inherit" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" AriaLabel="Benutzermenü">
+                    <MudText Typo="Typo.body2" Class="px-4 py-2">Angemeldet als <b>@auth.User.Identity?.Name</b></MudText>
+                    <MudDivider />
+                    <MudMenuItem Icon="@Icons.Material.Filled.Logout" OnClick="LogoutAsync">Abmelden</MudMenuItem>
+                </MudMenu>
             </MudAppBar>
             <MudDrawer id="nav-drawer" @bind-Open="_drawerOpen" ClipMode="DrawerClipMode.Always" Elevation="0" >
                 <NavMenu />

@@ -62,3 +62,11 @@ export async function signup(username, email, password) {
 
     return `Registrierung fehlgeschlagen: ${response.status}`;
 }
+
+export async function logout() {
+    const response = await postJson("/auth/logout", null);
+
+    // 401 = Sitzung war schon abgelaufen
+    if (!response.ok && response.status !== 401)
+        throw new Error(`Abmelden fehlgeschlagen: ${response.status}`);
+}

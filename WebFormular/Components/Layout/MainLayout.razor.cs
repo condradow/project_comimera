@@ -1,9 +1,10 @@
 
+using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 using MudBlazor;
 namespace WebFormular.Components.Layout
 {
-    public partial class MainLayout(IJSRuntime JS)
+    public partial class MainLayout(IJSRuntime JS, NavigationManager Navigation, ISnackbar Snackbar)
     {
         private bool _drawerOpen = true;
         private bool _isDarkMode = true;
@@ -70,6 +71,29 @@ namespace WebFormular.Components.Layout
         private void DrawerToggle()
         {
             _drawerOpen = !_drawerOpen;
+        }
+
+        private async Task LogoutAsync()
+        {
+            try
+            {
+                var module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/auth.js");
+
+                try
+                {
+                    await module.InvokeVoidAsync("logout");
+                }
+                finally
+                {
+                    await module.DisposeAsync();
+                }
+
+                Navigation.NavigateTo("/login", forceLoad: true);
+            }
+            catch (JSException)
+            {
+                Snackbar.Add("Abmelden fehlgeschlagen.", Severity.Error);
+            }
         }
 
         private async Task DarkModeToggle()

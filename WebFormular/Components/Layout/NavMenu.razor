@@ -1,24 +1,46 @@
-﻿@using Microsoft.AspNetCore.Components.Authorization
-<MudNavMenu>
-    <MudNavLink Href="" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Home">Home</MudNavLink>
-    <MudNavLink Href="document-overview" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Notes">Alle Anträge</MudNavLink>
+@using Microsoft.AspNetCore.Components.Authorization
+@using WebFormular.Data
+@implements IDisposable
+@inject WebFormularDatabase DBContext
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject NavigationManager NavigationManager
+@inject IWebHostEnvironment Environment
+
+<div class="pa-4">
+    <MudButton Href="document-overview-personal/create" Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" StartIcon="@Icons.Material.Filled.Add">
+        Neuer Antrag
+    </MudButton>
+</div>
+
+<MudNavMenu Color="Color.Primary" Rounded="true" Class="px-2">
+    <MudNavLink Href="" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Home">Startseite</MudNavLink>
+
+    <MudText Typo="Typo.overline" Class="mud-text-secondary px-4 mt-4 d-block">Anträge</MudText>
     <MudNavLink Href="document-overview-personal" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.EditNote">Meine Anträge</MudNavLink>
-    <MudNavLink style="width:100%" Href="document-overview-pending" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.PlaylistAddCheck">
-        <MudBadge Content="3" Overlap="true" Color="Color.Error" Origin="Origin.TopRight">
-            <MudText class="pr-8">
-                Zu Prüfen
-            </MudText>
-        </MudBadge>
+    <MudNavLink Href="document-overview-pending" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.PlaylistAddCheck">
+        <div class="d-flex align-center justify-space-between">
+            <span>Zu Prüfen</span>
+            @if (PendingCount > 0)
+            {
+                <MudChip T="string" Size="Size.Small" Color="Color.Warning" Class="ma-0">@PendingCount</MudChip>
+            }
+        </div>
     </MudNavLink>
-    <MudNavLink Href="template-overview" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.List">Vorlagen</MudNavLink>
-    <MudNavLink Href="document-historys" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.History">Dokumenten Historie</MudNavLink>
-    <MudNavGroup Title="Development">
-        <MudNavLink Href="login" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.List">Login</MudNavLink>
-        <MudNavLink Href="TestPage" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.List">Test</MudNavLink>
-        <AuthorizeView Roles="testAdmin">
-            <Authorized>
-                <MudNavLink Href="dev-testAdmin-page" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.List">TestAdmin Page</MudNavLink>
-            </Authorized>
-        </AuthorizeView>
-    </MudNavGroup>
+    <MudNavLink Href="document-overview" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.Notes">Alle Anträge</MudNavLink>
+
+    <MudText Typo="Typo.overline" Class="mud-text-secondary px-4 mt-4 d-block">Verwaltung</MudText>
+    <MudNavLink Href="template-overview" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.ContentCopy">Vorlagen</MudNavLink>
+    <MudNavLink Href="document-historys" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.History">Historie</MudNavLink>
+
+    @if (Environment.IsDevelopment())
+    {
+        <MudNavGroup Title="Entwicklung" Icon="@Icons.Material.Filled.Code" Class="mt-4">
+            <MudNavLink Href="testpage" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.BugReport">Testseite</MudNavLink>
+            <AuthorizeView Roles="testAdmin">
+                <Authorized>
+                    <MudNavLink Href="dev-testAdmin-page" Match="NavLinkMatch.Prefix" Icon="@Icons.Material.Filled.AdminPanelSettings">TestAdmin</MudNavLink>
+                </Authorized>
+            </AuthorizeView>
+        </MudNavGroup>
+    }
 </MudNavMenu>

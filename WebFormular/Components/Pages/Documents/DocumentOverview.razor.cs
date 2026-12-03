@@ -27,7 +27,7 @@ public partial class DocumentOverview
         this.sideIsLoading = true;
         try
         {
-            this.Documents = await DbContext.GetAllAsync();
+            this.Documents = await DBContext.GetDocumentsAsync();
 
         }
         catch (Exception)

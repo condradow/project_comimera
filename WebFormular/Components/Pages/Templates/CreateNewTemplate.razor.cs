@@ -67,6 +67,14 @@ namespace WebFormular.Components.Pages.Templates
 
         private async Task SaveTemplate()
         {
+            try
+            {
+                await DBContext.CreateTemplateAsync(Template,"test");
+            }
+            catch(Exception ex)
+            {
+                Console.WriteLine($"Fehler beim Speichern: {ex.Message}");
+            }
             // TODO:
             // Template über deinen Service / Repository speichern.
 

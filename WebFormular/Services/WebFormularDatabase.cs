@@ -258,10 +258,13 @@ OFFSET @Skip ROWS FETCH NEXT @Take ROWS ONLY;";
     {
         ArgumentNullException.ThrowIfNull(form);
         ArgumentException.ThrowIfNullOrWhiteSpace(user);
-
         var now = DateTime.UtcNow;
-        if (form.Id == Guid.Empty)
-            form.Id = Guid.NewGuid();
+
+        // Immer neue Ids vergeben, das Formular kann aus einer Vorlage stammen
+        form.Id = Guid.NewGuid();
+        foreach (var element in form.Elements)
+            element.Id = Guid.Empty;
+
         form.CreatedOn = form.ModifiedOn = now;
         form.CreatedBy = form.ModifiedBy = user;
 

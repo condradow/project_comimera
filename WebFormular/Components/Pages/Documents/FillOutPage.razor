@@ -1,6 +1,8 @@
 ﻿@using WebFormular.Classes
 @using WebFormular.Classes.Elements
 @using WebFormular.Components.UI
+@using WebFormular.Data
+@inject WebFormularDatabase DBContext
 @if (Document.Elements.Count == 0)
 {
     <MudPaper Class="pa-8 text-center"
@@ -24,24 +26,25 @@ else
     {
         var index = i;
         var element = Document.Elements[index];
-            
+
         <MudPaper Class="pt-3" Elevation="0">
 
             
-                    <DynamicComponent Type="@GetComponentType(element)"
-                                      Parameters="@GetParameters(element)" />
-                    
+            <DynamicComponent Type="@GetComponentType(element)"
+                              Parameters="@GetParameters(element)" />
 
-             
-              
+
+
+
         </MudPaper>
     }
     <StatusComponent Document="Document"></StatusComponent>
+    <MudButton OnClick="SaveDocumentAsync" Disabled="IsSaving">speichern</MudButton>
 }
 
 
 @code {
-    [Parameter,EditorRequired]
+    [Parameter, EditorRequired]
     public DocumentBase Document { get; set; }
     private Type GetComponentType(ElementBase element)
     {
@@ -54,12 +57,39 @@ else
 
         return definition.ComponentType;
     }
-    
+
     private Dictionary<string, object?> GetParameters(ElementBase element)
     {
         return new Dictionary<string, object?>
         {
             ["Model"] = element
         };
+    }
+
+    private bool IsSaving { get; set; }
+    private Guid? SavedId { get; set; }
+
+    private async Task SaveDocumentAsync()
+    {
+        if (IsSaving)
+            return;
+
+        IsSaving = true;
+        try
+        {
+            // Vor dem ersten Speichern trägt Document noch die Id der Vorlage, dann neu anlegen
+            if (SavedId == Document.Id)
+                await DBContext.UpdateDocumentAsync(Document, "Document Test");
+            else
+                SavedId = await DBContext.CreateDocumentAsync(Document, "Document Test");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex);
+        }
+        finally
+        {
+            IsSaving = false;
+        }
     }
 }

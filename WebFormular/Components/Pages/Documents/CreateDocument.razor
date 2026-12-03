@@ -2,9 +2,11 @@
 @using WebFormular.Classes
 @using WebFormular.Components.Pages.Documents
 @using WebFormular.Components.UI
+@using WebFormular.Data
 @using WebFormular.Services
 @inject NavigationManager NavigationManager
 @inject DatabaseContext DbContext
+@inject WebFormularDatabase DBContext
 
 @if (!FillOutMode)
 {

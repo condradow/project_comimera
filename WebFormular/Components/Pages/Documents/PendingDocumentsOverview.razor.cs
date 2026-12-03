@@ -52,7 +52,7 @@ namespace WebFormular.Components.Pages.Documents
         {
             try
             {
-                this.Documents = await DbContext.GetAllAsync();
+                this.Documents = await DbContext.GetDocumentsAsync();
 
             }
             catch (Exception)

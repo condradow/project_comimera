@@ -53,7 +53,7 @@ public partial class TemplateOverview
     {
         try
         {
-            this.Documents = await DbContext.GetAllAsync();
+            this.Documents = await DBContext.GetTemplatesAsync();
 
         }
         catch (Exception)

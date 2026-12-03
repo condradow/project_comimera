@@ -202,7 +202,6 @@ namespace WebFormular.Services
             //             }
 
             // Mock: simuliert die Ladezeit der Datenbank, entfernen sobald die SQL-Abfrage aktiv ist
-            await Task.Delay(800);
 
             this.Documents = this.Documents.Concat(this.Documents).ToList();
             return this.Documents;

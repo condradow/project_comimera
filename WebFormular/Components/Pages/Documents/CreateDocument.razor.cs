@@ -23,15 +23,15 @@ namespace WebFormular.Components.Pages.Documents
 
         private void OpenDocument(DocumentBase document)
         {
-            NavigationManager.NavigateTo($"/documents/{document.Id}");
+          //  NavigationManager.NavigateTo($"/documents/{document.Id}");
         }
 
         private void RowEvents(TableRowClickEventArgs<DocumentBase> args)
         {
-            if (args.MouseEventArgs.Detail == 2)
-            {
-                OpenDocument(args.Item);
-            }
+            //if (args.MouseEventArgs.Detail == 2)
+            //{
+            //    OpenDocument(args.Item);
+            //}
         }
 
         public Boolean FillOutMode { get; set; } = false;
@@ -54,7 +54,8 @@ namespace WebFormular.Components.Pages.Documents
         {
             try
             {
-                this.Documents = await DbContext.GetAllAsync();
+                
+                this.Documents = await DBContext.GetTemplatesAsync();
             }
             catch (Exception ex)
             {

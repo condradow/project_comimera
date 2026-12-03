@@ -1,8 +1,9 @@
 ﻿@page "/document-overview-pending"
 @using WebFormular.Classes
 @using WebFormular.Components.UI
+@using WebFormular.Data
 @using WebFormular.Services
-@inject DatabaseContext DbContext
+@inject WebFormularDatabase DbContext
 
 
 <MyDocumentGrid Documents="this.Documents"></MyDocumentGrid>

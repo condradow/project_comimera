@@ -1,7 +1,9 @@
 ﻿@page "/"
 @using WebFormular.Components.UI
-@using WebFormular.Services
-@inject DatabaseContext DbContext
+@using WebFormular.Data
+@using Microsoft.AspNetCore.Components.Authorization
+@inject WebFormularDatabase DbContext
+@inject AuthenticationStateProvider AuthenticationStateProvider
 
 <MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="mt-8 pb-16">
     <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Class="mb-6">
@@ -14,7 +16,11 @@
     <MudGrid Spacing="4">
         <MudItem xs="12" sm="6" lg="3">
             <HomeTile Title="Meine Anträge" Href="document-overview-personal" Icon="@Icons.Material.Filled.EditNote" Description="Deine eigenen Anträge und Entwürfe" Delay="0">
-                @if (Counts is null)
+                @if (LoadFailed)
+                {
+                    <MudText Typo="Typo.body2" Color="Color.Error">Zahlen konnten nicht geladen werden.</MudText>
+                }
+                else if (Counts is null)
                 {
                     <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
                 }
@@ -32,7 +38,7 @@
             <HomeTile Title="Zu Prüfen" Href="document-overview-pending" Icon="@Icons.Material.Filled.PlaylistAddCheck" Description="Anträge, die auf eine Unterschrift warten" Delay="75">
                 @if (Counts is not null)
                 {
-                    @StatRow("Warten auf dich", Counts.Pending, Color.Warning)
+                    @StatRow("Warten auf Unterschrift", Counts.Pending, Color.Warning)
                 }
             </HomeTile>
         </MudItem>

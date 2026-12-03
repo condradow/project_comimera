@@ -1,50 +1,39 @@
-﻿@using WebFormular.Classes
+@using WebFormular.Classes
 @using WebFormular.Classes.Elements.FinalSigningElement
-@using WebFormular.Enum
 
 <div class="d-flex align-center">
-    <MudIcon Icon="@Icons.Material.Filled.Circle" Color="SubmittedColor" Size="Size.Small" />
-    <div style="width:16px; height:2px; background:var(--mud-palette-lines-default);"></div>
-    <MudIcon Icon="@Icons.Material.Filled.Circle" Color="SignedByHeadDepartmentColor" Size="Size.Small" />
-    <div style="width:16px; height:2px; background:var(--mud-palette-lines-default);"></div>
-    <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Color="SignedByPrincipalColor" Size="Size.Small" />
+    @foreach (var (label, isSigned) in Signatures)
+    {
+        var text = $"{label}: {(isSigned ? "unterschrieben" : "noch nicht unterschrieben")}";
+
+        <MudTooltip Text="@text">
+            <MudIcon Icon="@(isSigned ? Icons.Material.Filled.CheckCircle : Icons.Material.Outlined.CheckCircle)"
+                     Color="@(isSigned ? Color.Success : Color.Default)"
+                     Size="Size.Small"
+                     Class="mr-1" />
+        </MudTooltip>
+    }
 </div>
 @code {
-    [Parameter,EditorRequired]
+    [Parameter, EditorRequired]
     public DocumentBase? Document { get; set; }
-    
-    public DocumentStatus? Status { get; set; }
-    
-    public Color SubmittedColor { get; set; }
-    public Color SignedByHeadDepartmentColor { get; set; }
-    public Color SignedByPrincipalColor { get; set; }
 
-    protected override void OnParametersSet()
+    // Gleiche Reihenfolge wie in FinalSigningElementComponent
+    private (string Label, bool IsSigned)[] Signatures
     {
-        this.Status = Document?.GetDocumentStatus();
-        this.SubmittedColor = Color.Default;
-        this.SignedByHeadDepartmentColor = Color.Default;
-        this.SignedByPrincipalColor = Color.Default;
-
-        switch (this.Status)
+        get
         {
-            case  DocumentStatus.Submitted:
-                this.SubmittedColor = Color.Success;
-                this.SignedByHeadDepartmentColor = Color.Default;
-                this.SignedByPrincipalColor = Color.Default;
-                break;
-            case  DocumentStatus.SignedByDepartmentHead:
-                this.SubmittedColor = Color.Success;
-                this.SignedByHeadDepartmentColor = Color.Success;
-                this.SignedByPrincipalColor = Color.Default;
-                break;
-            case  DocumentStatus.SignedByPrincipal:
-                this.SubmittedColor = Color.Success;
-                this.SignedByHeadDepartmentColor = Color.Success;
-                this.SignedByPrincipalColor = Color.Success;
-                break;
-        }
+            FinalSigningElement? element = Document?.GetSigningElement();
 
+            return
+            [
+                ("Klassenlehrer/in", IsSigned(element?.SignatureClassTeacher)),
+                ("Antragsteller/in", IsSigned(element?.SignaturePetitioner)),
+                ("Abteilungsleiter/in", IsSigned(element?.SignatureDepartmentHead)),
+                ("Schulleiter", IsSigned(element?.SignaturePrincipal))
+            ];
+        }
     }
 
+    private static bool IsSigned(byte[]? signature) => signature is { Length: > 0 };
 }

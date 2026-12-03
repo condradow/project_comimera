@@ -6,11 +6,12 @@
 @inject DatabaseContext DbContext
 @inject WebFormularDatabase DBContext
 @inject IDialogService DialogService
+@inject NavigationManager NavigationManager
 <MudFab StartIcon="@Icons.Material.Filled.Add" Color="Color.Primary" Href="/document-overview-personal/create" Label="Antrag erstellen" Style="    position: fixed !important; bottom: 24px;right: 24px;z-index: 1000;">
         Neues Dokument
 </MudFab>
 
-<MyDocumentGrid Documents="this.Documents" Loading="this.IsLoading" OnRowClick="OpenPreview"></MyDocumentGrid>
+<MyDocumentGrid Documents="this.Documents" Loading="this.IsLoading" OnRowClick="OpenPreview" OnRowDoubleClick="OpenEdit" DeleteAction="DeleteDocument"></MyDocumentGrid>
 @if (sideIsLoading)
 {
     <MudText>Loading...</MudText>

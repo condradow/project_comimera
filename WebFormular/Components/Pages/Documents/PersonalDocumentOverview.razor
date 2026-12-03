@@ -3,9 +3,14 @@
 @using WebFormular.Components.UI
 @using WebFormular.Data
 @using WebFormular.Services
+@using Microsoft.AspNetCore.Components.Authorization
 @inject WebFormularDatabase DbContext
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject IDialogService DialogService
+@inject NavigationManager NavigationManager
+@inject ISnackbar Snackbar
 <MudFab StartIcon="@Icons.Material.Filled.Add" Color="Color.Primary" Href="/document-overview-personal/create" Label="Antrag erstellen" Style="    position: fixed !important; bottom: 24px;right: 24px;z-index: 1000;">
     Neues Dokument
 </MudFab>
 
-<MyDocumentGrid Documents="this.Documents"></MyDocumentGrid>
+<MyDocumentGrid Documents="this.Documents" DeleteAction="DeleteDocument" Loading="this.IsLoading" OnRowClick="OpenPreview" OnRowDoubleClick="OpenEdit"></MyDocumentGrid>

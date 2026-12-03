@@ -1,5 +1,4 @@
-﻿using MudBlazor;
-using WebFormular.Classes;
+﻿using WebFormular.Classes;
 using WebFormular.Components.UI;
 
 namespace WebFormular.Components.Pages.Documents;
@@ -12,15 +11,16 @@ public partial class DocumentOverview
 
     private async Task OpenPreview(DocumentBase document)
     {
-        var parameters = new DialogParameters<DocumentPreviewDialog>
-        {
-            { x => x.Document, document }
-        };
-
-        var options = new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true, CloseButton = true };
-
-        await DialogService.ShowAsync<DocumentPreviewDialog>(document.Title, parameters, options);
+        if (await DocumentPreviewDialog.ShowAsync(DialogService, document))
+            OpenEdit(document);
     }
+
+    private void OpenEdit(DocumentBase document)
+    {
+        NavigationManager.NavigateTo($"document-overview/edit/{document.Id}");
+    }
+
+    private Task<bool> DeleteDocument(DocumentBase document) => DBContext.DeleteDocumentAsync(document.Id);
 
     protected override async Task OnInitializedAsync()
     {

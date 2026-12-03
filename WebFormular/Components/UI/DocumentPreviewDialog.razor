@@ -3,14 +3,15 @@
 <MudDialog>
     <DialogContent>
         <MudStack Spacing="1" Class="mb-4">
-            <MudText Typo="Typo.body2">Erstellt am @Document.CreatedOn.ToString("dd.MM.yyyy HH:mm") von @Document.CreatedBy</MudText>
-            <MudText Typo="Typo.body2">Zuletzt bearbeitet am @Document.ModifiedOn.ToString("dd.MM.yyyy HH:mm") von @Document.ModifiedBy</MudText>
+            <MudText Typo="Typo.body2">Erstellt am @Document.CreatedOn.ToString("dd.MM.yyyy HH:mm") von @Document.CreatedByName</MudText>
+            <MudText Typo="Typo.body2">Zuletzt bearbeitet am @Document.ModifiedOn.ToString("dd.MM.yyyy HH:mm") von @Document.ModifiedByName</MudText>
             <StatusComponent Document="@Document" />
         </MudStack>
         <DocumentPreviewComponent Document="@Document" />
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="Close">Schließen</MudButton>
+        <MudButton OnClick="Edit" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Edit">Bearbeiten</MudButton>
     </DialogActions>
 </MudDialog>
 
@@ -21,5 +22,24 @@
     [Parameter, EditorRequired]
     public DocumentBase Document { get; set; } = default!;
 
-    private void Close() => MudDialog.Close();
+    /// <summary>Öffnet die Vorschau. true, wenn das Dokument zum Bearbeiten geöffnet werden soll.</summary>
+    public static async Task<bool> ShowAsync(IDialogService dialogService, DocumentBase document)
+    {
+        var parameters = new DialogParameters<DocumentPreviewDialog>
+        {
+            { x => x.Document, document }
+        };
+
+        var options = new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true, CloseButton = true };
+
+        var dialog = await dialogService.ShowAsync<DocumentPreviewDialog>(document.Title, parameters, options);
+        var result = await dialog.Result;
+
+        return result is { Canceled: false };
+    }
+
+    private void Close() => MudDialog.Cancel();
+
+    // Ok = der Aufrufer soll das Dokument zum Bearbeiten öffnen
+    private void Edit() => MudDialog.Close(DialogResult.Ok(true));
 }

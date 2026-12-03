@@ -1,0 +1,32 @@
+@page "/document-overview/edit/{Id:guid}"
+@page "/document-overview-personal/edit/{Id:guid}"
+@page "/document-overview-pending/edit/{Id:guid}"
+@using WebFormular.Classes
+@using WebFormular.Data
+@inject WebFormularDatabase DBContext
+@inject NavigationManager NavigationManager
+
+<PageTitle>Antrag bearbeiten</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="mt-8 fade-in pb-16">
+    <MudButton Href="@BackHref" StartIcon="@Icons.Material.Filled.ArrowBack" Class="mb-4">Zurück zur Übersicht</MudButton>
+
+    @if (IsLoading)
+    {
+        <MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="300px" Animation="Animation.Wave" />
+    }
+    else if (LoadFailed)
+    {
+        <MudAlert Severity="Severity.Error">Der Antrag konnte nicht geladen werden.</MudAlert>
+    }
+    else if (Document is null)
+    {
+        <MudAlert Severity="Severity.Warning">Dieser Antrag existiert nicht.</MudAlert>
+    }
+    else
+    {
+        <MudText Typo="Typo.h4">@Document.Title</MudText>
+        <MudText Typo="Typo.body2" Class="mud-text-secondary mb-4">@Document.Description</MudText>
+        <FillOutPage @key="Document.Id" Document="Document" IsExisting="true" />
+    }
+</MudContainer>

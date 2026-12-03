@@ -1,12 +1,28 @@
+using Microsoft.AspNetCore.Components;
+using MudBlazor;
 using WebFormular.Classes;
 using WebFormular.Classes.Elements;
+using WebFormular.Services;
 
 namespace WebFormular.Components.Pages.Templates
 {
     public partial class CreateNewTemplate
     {
+        /// <summary>Vorlage, die bearbeitet wird. null = neue Vorlage.</summary>
+        [Parameter]
+        public Guid? Id { get; set; }
 
-        private DocumentBase Template { get; set; } = new()
+        // Id der gespeicherten Vorlage, null solange sie noch nicht in der Datenbank steht
+        private Guid? SavedId { get; set; }
+        private bool IsLoading { get; set; }
+        private bool IsSaving { get; set; }
+        private string? LoadError { get; set; }
+        private bool _initialized;
+        private Guid? _loadedId;
+
+        private DocumentBase Template { get; set; } = NewTemplate();
+
+        private static DocumentBase NewTemplate() => new()
         {
             Id = Guid.NewGuid(),
             CreatedOn = DateTime.Now,
@@ -14,6 +30,40 @@ namespace WebFormular.Components.Pages.Templates
             Title = string.Empty,
             Description = string.Empty
         };
+
+        // Beide Routen nutzen dieselbe Instanz, daher bei jedem Wechsel der Id neu laden
+        protected override async Task OnParametersSetAsync()
+        {
+            if (_initialized && _loadedId == Id)
+                return;
+
+            _initialized = true;
+            _loadedId = Id;
+            SavedId = Id;
+            LoadError = null;
+            Template = NewTemplate();
+
+            if (Id is not { } id)
+                return;
+
+            IsLoading = true;
+            try
+            {
+                if (await DBContext.GetTemplateAsync(id) is { } template)
+                    Template = template;
+                else
+                    LoadError = "Diese Vorlage existiert nicht.";
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex);
+                LoadError = "Die Vorlage konnte nicht geladen werden.";
+            }
+            finally
+            {
+                IsLoading = false;
+            }
+        }
 
         private ElementDefinition? SelectedDefinition { get; set; }
 
@@ -67,26 +117,35 @@ namespace WebFormular.Components.Pages.Templates
 
         private async Task SaveTemplate()
         {
+            if (IsSaving)
+                return;
+
+            IsSaving = true;
             try
             {
-                await DBContext.CreateTemplateAsync(Template,"test");
+                var userId = (await AuthenticationStateProvider.GetUserIdAsync()).ToString();
+
+                if (SavedId is null)
+                {
+                    SavedId = await DBContext.CreateTemplateAsync(Template, userId);
+                }
+                else if (!await DBContext.UpdateTemplateAsync(Template, userId))
+                {
+                    Snackbar.Add("Die Vorlage existiert nicht mehr.", Severity.Error);
+                    return;
+                }
+
+                Snackbar.Add("Vorlage gespeichert.", Severity.Success);
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
                 Console.WriteLine($"Fehler beim Speichern: {ex.Message}");
+                Snackbar.Add("Speichern fehlgeschlagen.", Severity.Error);
             }
-            // TODO:
-            // Template über deinen Service / Repository speichern.
-
-            Console.WriteLine($"Speichere: {Template.Title}");
-
-            foreach (var element in Template.Elements)
+            finally
             {
-                Console.WriteLine(
-                    $"{element.Title} - {element.GetType().Name}");
+                IsSaving = false;
             }
-
-            await Task.CompletedTask;
         }
     }
 }

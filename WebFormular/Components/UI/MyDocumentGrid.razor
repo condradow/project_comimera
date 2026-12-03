@@ -1,5 +1,8 @@
 ﻿@using WebFormular.Classes
 @using WebFormular.Enum
+@implements IDisposable
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
 
 <MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="mt-8 fade-in pb-16">
 
@@ -15,7 +18,7 @@
         </MudChipSet>
 
         <MudDataGrid T="DocumentBase" Items="@Documents" Filterable="true" SortMode="SortMode.Multiple" FilterMode="DataGridFilterMode.ColumnFilterMenu" Dense="false" Hover="true" Striped="false" QuickFilter="@QuickFilter" Elevation="0" RowsPerPage="25" Loading="@Loading"
-                     RowClick="HandleRowClick" RowClass="@(OnRowClick.HasDelegate ? "cursor-pointer" : null)">
+                     RowClick="HandleRowClick" RowClass="@(OnRowClick.HasDelegate || OnRowDoubleClick.HasDelegate ? "cursor-pointer" : null)">
             <Columns>
                 <PropertyColumn Property="x => x.Title" Title="Titel" />
                 <PropertyColumn Property="x => x.Teacher" Title="Lehrer">
@@ -28,6 +31,19 @@
                         <StatusComponent Document="@context.Item" />
                     </CellTemplate>
                 </TemplateColumn>
+                @if (DeleteAction is not null)
+                {
+                    <TemplateColumn Title="" Sortable="false" Filterable="false" CellStyle="width:1%;">
+                        <CellTemplate>
+                            @* Klick nicht an die Zeile weitergeben, sonst öffnet sich die Vorschau *@
+                            <div @onclick:stopPropagation="true">
+                                <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small"
+                                               OnClick="@(() => ConfirmDelete(context.Item))"
+                                               aria-label="@($"„{context.Item.Title}“ löschen")" />
+                            </div>
+                        </CellTemplate>
+                    </TemplateColumn>
+                }
             </Columns>
 
             <LoadingContent>
@@ -77,7 +93,14 @@
     public EventCallback<DocumentBase> OnRowClick { get; set; }
 
     [Parameter]
+    public EventCallback<DocumentBase> OnRowDoubleClick { get; set; }
+
+    [Parameter]
     public bool Loading { get; set; }
+
+    /// <summary>Löscht den Eintrag, false = existiert nicht mehr. Ohne Wert gibt es keinen Löschen-Button.</summary>
+    [Parameter]
+    public Func<DocumentBase, Task<bool>>? DeleteAction { get; set; }
 
     private string SearchString { get; set; } = string.Empty;
 
@@ -91,10 +114,70 @@
         SelectedStatus = StatusFilter.All;
     }
 
+    private const int DoubleClickDelayMs = 300;
+    private CancellationTokenSource? _pendingClick;
+
     private async Task HandleRowClick(DataGridRowClickEventArgs<DocumentBase> args)
     {
+        CancelPendingClick();
+
+        if (OnRowDoubleClick.HasDelegate)
+        {
+            if (args.MouseEventArgs.Detail >= 2)
+            {
+                await OnRowDoubleClick.InvokeAsync(args.Item);
+                return;
+            }
+
+            // Einfachklick erst ausführen, wenn kein zweiter Klick folgt
+            var cts = _pendingClick = new CancellationTokenSource();
+            try
+            {
+                await Task.Delay(DoubleClickDelayMs, cts.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+        }
+
         if (OnRowClick.HasDelegate)
             await OnRowClick.InvokeAsync(args.Item);
+    }
+
+    private void CancelPendingClick()
+    {
+        _pendingClick?.Cancel();
+        _pendingClick = null;
+    }
+
+    public void Dispose() => CancelPendingClick();
+
+    private async Task ConfirmDelete(DocumentBase document)
+    {
+        if (DeleteAction is null)
+            return;
+
+        var confirmed = await DialogService.ShowMessageBoxAsync(
+            "Löschen",
+            $"Soll „{document.Title}“ wirklich gelöscht werden? Das kann nicht rückgängig gemacht werden.",
+            yesText: "Löschen", cancelText: "Abbrechen");
+
+        if (confirmed != true)
+            return;
+
+        try
+        {
+            var deleted = await DeleteAction(document);
+
+            Documents.Remove(document);
+            Snackbar.Add(deleted ? "Gelöscht." : "Der Eintrag existierte nicht mehr.", deleted ? Severity.Success : Severity.Info);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex);
+            Snackbar.Add("Löschen fehlgeschlagen.", Severity.Error);
+        }
     }
 
     private static bool MatchesStatus(DocumentBase document, StatusFilter filter)

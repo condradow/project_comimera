@@ -34,6 +34,11 @@ public sealed class WebFormularDatabase : SqlRepositoryBase
     private const string FormColumns =
         "Id, CreatedOn, CreatedBy, ModifiedOn, ModifiedBy, InUntis, ApprovedBySubstitu, ApprovedByPrincipal, Title, Description";
 
+    // FormColumns + Benutzernamen zu CreatedBy/ModifiedBy (NULL, wenn dort keine bekannte Benutzer-Id steht)
+    private static string SelectColumns(Tables t) => $@"{FormColumns},
+    (SELECT u.Username FROM dbo.Users u WHERE u.Id = TRY_CONVERT(UNIQUEIDENTIFIER, {t.Form}.CreatedBy)),
+    (SELECT u.Username FROM dbo.Users u WHERE u.Id = TRY_CONVERT(UNIQUEIDENTIFIER, {t.Form}.ModifiedBy))";
+
     private const string SearchWhere =
         @"(@Pattern IS NULL OR Title LIKE @Pattern ESCAPE '\' OR Description LIKE @Pattern ESCAPE '\')";
 
@@ -56,6 +61,48 @@ public sealed class WebFormularDatabase : SqlRepositoryBase
     public Task<List<DocumentBase>> GetDocumentsByCreatorAsync(
         string createdBy, bool includeElements = true, CancellationToken ct = default) =>
         GetFormsByCreatorAsync(DocumentTables, createdBy, includeElements, ct);
+
+    /// <summary>
+    /// Zahlen für die Startseite: Approved/Open/Drafts nur für Dokumente des Benutzers, Pending über alle Dokumente.
+    /// Die Status-Regeln müssen zu DocumentBase.GetDocumentStatus passen.
+    /// </summary>
+    public async Task<DocumentStatusCounts> GetStatusCountsAsync(Guid userId, CancellationToken ct = default)
+    {
+        // OPENJSON statt JSON_VALUE, da JSON_VALUE bei Werten über 4000 Zeichen (Unterschriften) NULL liefert
+        const string sql = @"
+SELECT
+    COUNT(CASE WHEN d.CreatedBy = @UserId AND s.Status = 2 THEN 1 END),
+    COUNT(CASE WHEN d.CreatedBy = @UserId AND s.Status = 1 THEN 1 END),
+    COUNT(CASE WHEN d.CreatedBy = @UserId AND s.Status = 0 THEN 1 END),
+    COUNT(CASE WHEN s.Status = 1 THEN 1 END)
+FROM dbo.Documents d
+OUTER APPLY (
+    SELECT TOP 1 e.JSONData
+    FROM dbo.Elements e
+    WHERE e.DocumentId = d.Id AND JSON_VALUE(e.JSONData, '$.ElementType') = 'FinalSigningElement'
+    ORDER BY e.CreatedOn, e.Id
+) f
+OUTER APPLY OPENJSON(f.JSONData) WITH (
+    SignaturePetitioner NVARCHAR(MAX),
+    SignatureDepartmentHead NVARCHAR(MAX),
+    SignaturePrincipal NVARCHAR(MAX)
+) j
+CROSS APPLY (
+    SELECT CASE
+        WHEN ISNULL(j.SignaturePetitioner, '') = '' THEN 0
+        WHEN ISNULL(j.SignatureDepartmentHead, '') = '' OR ISNULL(j.SignaturePrincipal, '') = '' THEN 1
+        ELSE 2
+    END AS Status
+) s;";
+
+        await using var con = await OpenAsync(ct);
+        await using var cmd = new SqlCommand(sql, con);
+        cmd.Parameters.Add(Text("@UserId", 100, userId.ToString()));
+
+        await using var reader = await cmd.ExecuteReaderAsync(ct);
+        await reader.ReadAsync(ct);
+        return new DocumentStatusCounts(reader.GetInt32(0), reader.GetInt32(1), reader.GetInt32(2), reader.GetInt32(3));
+    }
 
     /// <summary>Legt ein Dokument samt Elementen in einer Transaktion an und gibt die Id zurück.</summary>
     public Task<Guid> CreateDocumentAsync(DocumentBase document, string user, CancellationToken ct = default) =>
@@ -190,7 +237,7 @@ public sealed class WebFormularDatabase : SqlRepositoryBase
         await using var con = await OpenAsync(ct);
 
         DocumentBase? form;
-        await using (var cmd = new SqlCommand($"SELECT {FormColumns} FROM dbo.{t.Form} WHERE Id = @Id;", con))
+        await using (var cmd = new SqlCommand($"SELECT {SelectColumns(t)} FROM dbo.{t.Form} WHERE Id = @Id;", con))
         {
             cmd.Parameters.Add(Guidp("@Id", id));
             await using var reader = await cmd.ExecuteReaderAsync(ct);
@@ -207,7 +254,7 @@ public sealed class WebFormularDatabase : SqlRepositoryBase
         Tables t, string? search, bool includeElements, int skip, int take, CancellationToken ct)
     {
         var sql = $@"
-SELECT {FormColumns}
+SELECT {SelectColumns(t)}
 FROM dbo.{t.Form}
 WHERE {SearchWhere}
 ORDER BY ModifiedOn DESC, Title, Id
@@ -240,7 +287,7 @@ OFFSET @Skip ROWS FETCH NEXT @Take ROWS ONLY;";
         var forms = new List<DocumentBase>();
 
         await using (var cmd = new SqlCommand(
-            $"SELECT {FormColumns} FROM dbo.{t.Form} WHERE CreatedBy = @CreatedBy ORDER BY ModifiedOn DESC, Title, Id;", con))
+            $"SELECT {SelectColumns(t)} FROM dbo.{t.Form} WHERE CreatedBy = @CreatedBy ORDER BY ModifiedOn DESC, Title, Id;", con))
         {
             cmd.Parameters.Add(Text("@CreatedBy", 100, createdBy));
             await using var reader = await cmd.ExecuteReaderAsync(ct);
@@ -566,7 +613,7 @@ ORDER BY e.CreatedOn, e.Id;", con);
     // Intern: Mapping DocumentBase <-> Tabelle
     // ========================================================
 
-    // Reihenfolge muss zu FormColumns passen
+    // Reihenfolge muss zu SelectColumns passen
     private static DocumentBase ReadForm(SqlDataReader r) => new()
     {
         Id = r.GetGuid(0),
@@ -578,7 +625,9 @@ ORDER BY e.CreatedOn, e.Id;", con);
         ApprovedBySubstitue = ReadBool(r, 6) ?? false,
         ApprovedByPrincipal = ReadBool(r, 7) ?? false,
         Title = ReadString(r, 8) ?? string.Empty,
-        Description = ReadString(r, 9) ?? string.Empty
+        Description = ReadString(r, 9) ?? string.Empty,
+        CreatedByName = ReadString(r, 10) ?? ReadString(r, 2) ?? string.Empty,
+        ModifiedByName = ReadString(r, 11) ?? ReadString(r, 4) ?? string.Empty
     };
 
     // Gemeinsame Parameter für INSERT und UPDATE (ohne CreatedOn/CreatedBy)

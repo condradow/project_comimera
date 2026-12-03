@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using WebFormular.Classes;
+using WebFormular.Components.UI;
 
 namespace WebFormular.Components.Pages.Documents
 {
@@ -37,15 +38,17 @@ namespace WebFormular.Components.Pages.Documents
             return false;
         };
 
-        private async Task DeleteDocument(DocumentBase document)
+        private Task<bool> DeleteDocument(DocumentBase document) => DbContext.DeleteDocumentAsync(document.Id);
+
+        private async Task OpenPreview(DocumentBase document)
         {
-            // Später DatabaseService aufrufen
+            if (await DocumentPreviewDialog.ShowAsync(DialogService, document))
+                OpenEdit(document);
+        }
 
-            // await Database.DeleteDocumentAsync(document.Id);
-
-            Documents.Remove(document);
-
-            await InvokeAsync(StateHasChanged);
+        private void OpenEdit(DocumentBase document)
+        {
+            NavigationManager.NavigateTo($"document-overview-pending/edit/{document.Id}");
         }
 
         protected override async Task OnInitializedAsync()

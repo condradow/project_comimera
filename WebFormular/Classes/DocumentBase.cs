@@ -10,9 +10,13 @@ namespace WebFormular.Classes
     {
         public Guid Id { get; set; }
         public DateTime CreatedOn { set; get; }
+        /// <summary>Id des Benutzers (dbo.Users), für die Anzeige CreatedByName verwenden.</summary>
         public string CreatedBy { get; set; }
+        public string CreatedByName { get; set; } = string.Empty;
         public DateTime ModifiedOn { get; set; }
+        /// <summary>Id des Benutzers (dbo.Users), für die Anzeige ModifiedByName verwenden.</summary>
         public string ModifiedBy { get; set; }
+        public string ModifiedByName { get; set; } = string.Empty;
         public Boolean IsInUntis { get; set; }
         public Boolean ApprovedBySubstitue { get; set; }
         public Boolean ApprovedByPrincipal { get; set; }

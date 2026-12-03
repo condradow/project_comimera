@@ -5,6 +5,8 @@
 @using WebFormular.Services
 @inject DatabaseContext DbContext
 @inject WebFormularDatabase DBContext
+@inject IDialogService DialogService
+@inject NavigationManager NavigationManager
 <MudFab StartIcon="@Icons.Material.Filled.Add" Color="Color.Primary" Href="/create-new-template" Label="Neu" Style="    position: fixed !important; bottom: 24px;right: 24px;z-index: 1000;">
 </MudFab>
-<MyDocumentGrid Documents="this.Documents"></MyDocumentGrid>
+<MyDocumentGrid Documents="this.Documents" OnRowClick="OpenPreview" OnRowDoubleClick="OpenEdit" DeleteAction="DeleteDocument"></MyDocumentGrid>

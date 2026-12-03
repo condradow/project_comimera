@@ -1,21 +1,38 @@
 ﻿@page "/create-new-template"
+@page "/template-overview/edit/{Id:guid}"
 
 @using WebFormular.Classes
 @using WebFormular.Classes.Elements
 @using WebFormular.Data
 @using WebFormular.Services
+@using Microsoft.AspNetCore.Components.Authorization
 @inject WebFormularDatabase DBContext
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject ISnackbar Snackbar
 <MudContainer MaxWidth="MaxWidth.Large" Class="mt-8">
 
     <MudText Typo="Typo.h4" Class="mb-2">
-        Neue Dokumentvorlage
+        @(Id is null ? "Neue Dokumentvorlage" : "Dokumentvorlage bearbeiten")
     </MudText>
 
     <MudText Typo="Typo.body1"
              Color="Color.Secondary"
              Class="mb-6">
-        Erstelle eine neue Vorlage und füge die benötigten Elemente hinzu.
+        @(Id is null ? "Erstelle eine neue Vorlage und füge die benötigten Elemente hinzu." : "Passe die Vorlage und ihre Elemente an.")
     </MudText>
+
+    <MudButton Href="template-overview" StartIcon="@Icons.Material.Filled.ArrowBack" Class="mb-4">Zurück zu den Vorlagen</MudButton>
+
+    @if (IsLoading)
+    {
+        <MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="300px" Animation="Animation.Wave" />
+    }
+    else if (LoadError is not null)
+    {
+        <MudAlert Severity="Severity.Error">@LoadError</MudAlert>
+    }
+    else
+    {
 
 
    
@@ -166,6 +183,7 @@
                    Color="Color.Primary"
                    Size="Size.Large"
                    StartIcon="@Icons.Material.Filled.Save"
+                   Disabled="IsSaving"
                    OnClick="SaveTemplate">
 
             Vorlage speichern
@@ -173,6 +191,7 @@
         </MudButton>
 
     </div>
+    }
 
 </MudContainer>
 

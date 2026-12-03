@@ -11,7 +11,6 @@ namespace WebFormular.Services
 {
     using Microsoft.Data.SqlClient;
     using WebFormular.Classes;
-    using WebFormular.Enum;
 
     public class DatabaseContext
     {   
@@ -208,31 +207,6 @@ namespace WebFormular.Services
         }
 
 
-
-        // TODO durch SQL ersetzen (SELECT Status, COUNT(*) ... GROUP BY Status), sobald der Status in der DB steht
-        public Task<DocumentStatusCounts> GetStatusCountsAsync()
-        {
-            int approved = 0, open = 0, drafts = 0, pending = 0;
-
-            foreach (DocumentBase document in this.Documents)
-            {
-                switch (document.GetDocumentStatus())
-                {
-                    case null:
-                        drafts++;
-                        break;
-                    case DocumentStatus.SignedByPrincipal:
-                        approved++;
-                        break;
-                    default:
-                        open++;
-                        pending++;
-                        break;
-                }
-            }
-
-            return Task.FromResult(new DocumentStatusCounts(approved, open, drafts, pending));
-        }
 
         // READ
         public async Task<List<DocumentBase>> GetByDocumentIdAsync(int documentId)

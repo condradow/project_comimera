@@ -1,10 +1,14 @@
+using MudBlazor;
 using WebFormular.Classes;
+using WebFormular.Components.UI;
+using WebFormular.Services;
 
 namespace WebFormular.Components.Pages.Documents
 {
     public partial class PersonalDocumentOverview
     {
         private List<DocumentBase> Documents { get; set; } = [];
+        private bool IsLoading { get; set; } = true;
         private string SearchString { get; set; } = string.Empty;
         private DocumentBase? SelectedDocument { get; set; }
 
@@ -36,27 +40,34 @@ namespace WebFormular.Components.Pages.Documents
             return false;
         };
 
-        private async Task DeleteDocument(DocumentBase document)
+        private Task<bool> DeleteDocument(DocumentBase document) => DbContext.DeleteDocumentAsync(document.Id);
+
+        private async Task OpenPreview(DocumentBase document)
         {
-            // Später DatabaseService aufrufen
+            if (await DocumentPreviewDialog.ShowAsync(DialogService, document))
+                OpenEdit(document);
+        }
 
-            // await Database.DeleteDocumentAsync(document.Id);
-
-            Documents.Remove(document);
-
-            await InvokeAsync(StateHasChanged);
+        private void OpenEdit(DocumentBase document)
+        {
+            NavigationManager.NavigateTo($"document-overview-personal/edit/{document.Id}");
         }
 
         protected override async Task OnInitializedAsync()
         {
             try
             {
-                this.Documents = await DbContext.GetDocumentsAsync();
-
+                var userId = await AuthenticationStateProvider.GetUserIdAsync();
+                this.Documents = await DbContext.GetDocumentsByCreatorAsync(userId.ToString());
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                Console.WriteLine("test");
+                Console.WriteLine(ex);
+                Snackbar.Add("Deine Anträge konnten nicht geladen werden.", Severity.Error);
+            }
+            finally
+            {
+                IsLoading = false;
             }
         }
     }

@@ -4,6 +4,8 @@
 @using WebFormular.Data
 @using WebFormular.Services
 @inject WebFormularDatabase DbContext
+@inject IDialogService DialogService
+@inject NavigationManager NavigationManager
 
 
-<MyDocumentGrid Documents="this.Documents"></MyDocumentGrid>
+<MyDocumentGrid Documents="this.Documents" OnRowClick="OpenPreview" OnRowDoubleClick="OpenEdit" DeleteAction="DeleteDocument"></MyDocumentGrid>

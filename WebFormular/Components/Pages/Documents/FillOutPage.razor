@@ -2,7 +2,11 @@
 @using WebFormular.Classes.Elements
 @using WebFormular.Components.UI
 @using WebFormular.Data
+@using WebFormular.Services
+@using Microsoft.AspNetCore.Components.Authorization
 @inject WebFormularDatabase DBContext
+@inject ISnackbar Snackbar
+@inject AuthenticationStateProvider AuthenticationStateProvider
 @if (Document.Elements.Count == 0)
 {
     <MudPaper Class="pa-8 text-center"
@@ -46,6 +50,11 @@ else
 @code {
     [Parameter, EditorRequired]
     public DocumentBase Document { get; set; }
+
+    /// <summary>true = Document ist schon gespeichert und wird aktualisiert statt neu angelegt.</summary>
+    [Parameter]
+    public bool IsExisting { get; set; }
+
     private Type GetComponentType(ElementBase element)
     {
         var definition = ElementRegistry.Elements
@@ -77,15 +86,28 @@ else
         IsSaving = true;
         try
         {
+            var userId = (await AuthenticationStateProvider.GetUserIdAsync()).ToString();
+
             // Vor dem ersten Speichern trägt Document noch die Id der Vorlage, dann neu anlegen
-            if (SavedId == Document.Id)
-                await DBContext.UpdateDocumentAsync(Document, "Document Test");
+            if (IsExisting || SavedId == Document.Id)
+            {
+                if (!await DBContext.UpdateDocumentAsync(Document, userId))
+                {
+                    Snackbar.Add("Der Antrag existiert nicht mehr.", Severity.Error);
+                    return;
+                }
+            }
             else
-                SavedId = await DBContext.CreateDocumentAsync(Document, "Document Test");
+            {
+                SavedId = await DBContext.CreateDocumentAsync(Document, userId);
+            }
+
+            Snackbar.Add("Gespeichert.", Severity.Success);
         }
         catch (Exception ex)
         {
             Console.WriteLine(ex);
+            Snackbar.Add("Speichern fehlgeschlagen.", Severity.Error);
         }
         finally
         {
